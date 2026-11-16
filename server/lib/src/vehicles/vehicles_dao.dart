@@ -54,52 +54,58 @@ WHERE id = @id:uuid
     return VehicleRecord.fromRow(rows.single);
   }
 
-  Future<VehicleRecord?> update({required String id, String? name, DateTime? manufactureDate}) =>
-      _database.runTx((session) async {
-        final vehicles = await session.execute(
-          Sql.named('''
+  Future<VehicleRecord?> update({
+    required String id,
+    String? name,
+    DateTime? manufactureDate,
+    DistanceUnit? distanceUnit,
+  }) => _database.runTx((session) async {
+    final vehicles = await session.execute(
+      Sql.named('''
 SELECT id
 FROM vehicles
 WHERE id = @id:uuid
 FOR UPDATE
 '''),
-          parameters: {'id': id},
-        );
-        if (vehicles.isEmpty) return null;
-        if (manufactureDate != null) {
-          final earlierServices = await session.execute(
-            Sql.named('''
+      parameters: {'id': id},
+    );
+    if (vehicles.isEmpty) return null;
+    if (manufactureDate != null) {
+      final earlierServices = await session.execute(
+        Sql.named('''
 SELECT id
 FROM services
 WHERE vehicle_id = @id:uuid
   AND date < @manufacture_date:date
 LIMIT 1
 '''),
-            parameters: {'id': id, 'manufacture_date': manufactureDate},
-          );
-          if (earlierServices.isNotEmpty) throw InvalidRecord();
-        }
-        final rows = await session.execute(
-          Sql.named('''
+        parameters: {'id': id, 'manufacture_date': manufactureDate},
+      );
+      if (earlierServices.isNotEmpty) throw InvalidRecord();
+    }
+    final rows = await session.execute(
+      Sql.named('''
 UPDATE vehicles
 SET name = COALESCE(@name:text, name),
     manufacture_date = COALESCE(@manufacture_date:date, manufacture_date),
+    distance_unit = COALESCE(@distance_unit:text, distance_unit),
     updated_at = @now:timestamp
 WHERE id = @id:uuid
 RETURNING id, name, owner_id, manufacture_date, distance_unit
 '''),
-          parameters: {
-            'id': id,
-            'name': name,
-            'manufacture_date': manufactureDate,
-            'now': _clock(),
-          },
-        );
-        if (rows.isEmpty) {
-          return null;
-        }
-        return VehicleRecord.fromRow(rows.single);
-      });
+      parameters: {
+        'id': id,
+        'name': name,
+        'manufacture_date': manufactureDate,
+        'distance_unit': distanceUnit?.name,
+        'now': _clock(),
+      },
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    return VehicleRecord.fromRow(rows.single);
+  });
 
   Future<bool> delete({required String id}) async {
     final result = await _database.execute(

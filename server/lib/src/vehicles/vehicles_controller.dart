@@ -73,7 +73,12 @@ class VehiclesController(
   @override
   Future<Response> updateResource(Request request, ResourceTarget target, Resource resource) async {
     final attributes = resource.attributes;
-    if (attributes.containsKey('distance_unit')) return badRequest();
+    final unit = attributes['distance_unit'];
+    if (attributes.containsKey('distance_unit') &&
+        (unit is! String || !DistanceUnit.values.asNameMap().containsKey(unit))) {
+      return badRequest();
+    }
+    final distanceUnit = unit is String ? DistanceUnit.values.byName(unit) : null;
     final name = _parseName(attributes['name']);
     final manufactureDate = parseDate(attributes['manufacture_date'], clock: _clock);
     if ((attributes.containsKey('name') && name == null) ||
@@ -82,8 +87,12 @@ class VehiclesController(
     }
     final VehicleRecord? vehicle;
     try {
-      vehicle = await _ownedVehicles(request.userId)
-          .update(id: target.id, name: name, manufactureDate: manufactureDate);
+      vehicle = await _ownedVehicles(request.userId).update(
+        id: target.id,
+        name: name,
+        manufactureDate: manufactureDate,
+        distanceUnit: distanceUnit,
+      );
     } on InvalidRecord {
       return badRequest();
     }

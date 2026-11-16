@@ -16,6 +16,18 @@ void main() {
     await harness.stopServer();
   });
 
+  test('distance units can be changed in both directions and omitted on updates', () async {
+    final client = await harness.login();
+    final vehicle = await client.createVehicle(name: 'Civic', manufactureDate: manufactured);
+    for (final unit in [DistanceUnit.km, DistanceUnit.mi]) {
+      final updated = await client.updateVehicle(vehicle.id, distanceUnit: unit);
+      expect(updated!.distanceUnit, unit);
+      expect((await client.fetchVehicle(vehicle.id)).distanceUnit, unit);
+      await client.updateVehicle(vehicle.id, name: 'Renamed');
+      expect((await client.fetchVehicle(vehicle.id)).distanceUnit, unit);
+    }
+  });
+
   test('a new account has an empty garage', () async {
     final client = await harness.login();
     expect(await client.listVehicles(), isEmpty);
@@ -48,7 +60,7 @@ void main() {
     });
   }
 
-  test('save edited vehicle fields while preserving its ID and distance unit', () async {
+  test('save edited vehicle fields while preserving its ID', () async {
     final client = await harness.login();
     final created = await client.createVehicle(
       name: 'Civic',
@@ -60,17 +72,18 @@ void main() {
       created.id,
       name: 'My Civic',
       manufactureDate: editedDate,
+      distanceUnit: DistanceUnit.mi,
     );
     expect(updated, isNotNull);
     expect(updated!.id, created.id);
     expect(updated.name, 'My Civic');
     expect(updated.manufactureDate, editedDate);
-    expect(updated.distanceUnit, DistanceUnit.km);
+    expect(updated.distanceUnit, DistanceUnit.mi);
 
     final fetched = await client.fetchVehicle(created.id);
     expect(fetched.name, updated.name);
     expect(fetched.manufactureDate, updated.manufactureDate);
-    expect(fetched.distanceUnit, DistanceUnit.km);
+    expect(fetched.distanceUnit, DistanceUnit.mi);
     expect((await client.listVehicles()).single.name, updated.name);
   });
 
