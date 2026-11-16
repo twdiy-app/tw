@@ -16,15 +16,15 @@ void main() {
     await harness.stopServer();
   });
 
-  test('distance units can be changed in both directions and omitted on updates', () async {
+  test('mileage units can be changed in both directions and omitted on updates', () async {
     final client = await harness.login();
     final vehicle = await client.createVehicle(name: 'Civic', manufactureDate: manufactured);
-    for (final unit in [DistanceUnit.km, DistanceUnit.mi]) {
-      final updated = await client.updateVehicle(vehicle.id, distanceUnit: unit);
-      expect(updated!.distanceUnit, unit);
-      expect((await client.fetchVehicle(vehicle.id)).distanceUnit, unit);
+    for (final unit in [MileageUnit.km, MileageUnit.mi]) {
+      final updated = await client.updateVehicle(vehicle.id, mileageUnit: unit);
+      expect(updated!.mileageUnit, unit);
+      expect((await client.fetchVehicle(vehicle.id)).mileageUnit, unit);
       await client.updateVehicle(vehicle.id, name: 'Renamed');
-      expect((await client.fetchVehicle(vehicle.id)).distanceUnit, unit);
+      expect((await client.fetchVehicle(vehicle.id)).mileageUnit, unit);
     }
   });
 
@@ -33,30 +33,30 @@ void main() {
     expect(await client.listVehicles(), isEmpty);
   });
 
-  for (final unit in DistanceUnit.values) {
+  for (final unit in MileageUnit.values) {
     test('create, fetch, and list a vehicle measured in ${unit.name}', () async {
       final client = await harness.login();
       final created = await client.createVehicle(
         name: 'Civic',
         manufactureDate: manufactured,
-        distanceUnit: unit,
+        mileageUnit: unit,
       );
       expect(created.id, isNotEmpty);
       expect(created.name, 'Civic');
       expect(created.manufactureDate, manufactured);
-      expect(created.distanceUnit, unit);
+      expect(created.mileageUnit, unit);
 
       final fetched = await client.fetchVehicle(created.id);
       expect(fetched.id, created.id);
       expect(fetched.name, created.name);
       expect(fetched.manufactureDate, created.manufactureDate);
-      expect(fetched.distanceUnit, unit);
+      expect(fetched.mileageUnit, unit);
 
       final listed = (await client.listVehicles()).single;
       expect(listed.id, created.id);
       expect(listed.name, created.name);
       expect(listed.manufactureDate, created.manufactureDate);
-      expect(listed.distanceUnit, unit);
+      expect(listed.mileageUnit, unit);
     });
   }
 
@@ -65,25 +65,25 @@ void main() {
     final created = await client.createVehicle(
       name: 'Civic',
       manufactureDate: manufactured,
-      distanceUnit: DistanceUnit.km,
+      mileageUnit: MileageUnit.km,
     );
     final editedDate = DateTime(2019, 4, 2);
     final updated = await client.updateVehicle(
       created.id,
       name: 'My Civic',
       manufactureDate: editedDate,
-      distanceUnit: DistanceUnit.mi,
+      mileageUnit: MileageUnit.mi,
     );
     expect(updated, isNotNull);
     expect(updated!.id, created.id);
     expect(updated.name, 'My Civic');
     expect(updated.manufactureDate, editedDate);
-    expect(updated.distanceUnit, DistanceUnit.mi);
+    expect(updated.mileageUnit, MileageUnit.mi);
 
     final fetched = await client.fetchVehicle(created.id);
     expect(fetched.name, updated.name);
     expect(fetched.manufactureDate, updated.manufactureDate);
-    expect(fetched.distanceUnit, DistanceUnit.mi);
+    expect(fetched.mileageUnit, MileageUnit.mi);
     expect((await client.listVehicles()).single.name, updated.name);
   });
 

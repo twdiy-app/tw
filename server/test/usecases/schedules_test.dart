@@ -31,13 +31,13 @@ void main() {
     (label: 'time only', distance: null, months: 6),
     (label: 'distance and time', distance: 5000, months: 6),
   ];
-  for (final unit in DistanceUnit.values) {
+  for (final unit in MileageUnit.values) {
     for (final interval in intervals) {
       test('create and list a ${unit.name} schedule with ${interval.label}', () async {
         final target = await client.createVehicle(
           name: 'Corolla',
           manufactureDate: DateTime(2020),
-          distanceUnit: unit,
+          mileageUnit: unit,
         );
         final created = await client.createSchedule(
           target.id,

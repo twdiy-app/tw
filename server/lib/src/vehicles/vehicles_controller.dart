@@ -12,7 +12,7 @@ import 'package:server/src/services/services_dao.dart';
 import 'package:server/src/validation/date.dart';
 import 'package:server/src/vehicles/vehicle_resource.dart';
 import 'package:server/src/vehicles/vehicles_dao.dart';
-import 'package:shared/api.dart' show DistanceUnit;
+import 'package:shared/api.dart' show MileageUnit;
 import 'package:shared/time.dart';
 import 'package:uuid/uuid.dart';
 
@@ -43,15 +43,15 @@ class VehiclesController(
     if (manufactureDate == null) {
       return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid date')]));
     }
-    final distanceUnit = resource.attributes.containsKey('distance_unit')
-        ? resource.attributes['distance_unit']
-        : DistanceUnit.mi.name;
-    if (distanceUnit is! String || !DistanceUnit.values.asNameMap().containsKey(distanceUnit)) {
+    final mileageUnit = resource.attributes.containsKey('mileage_unit')
+        ? resource.attributes['mileage_unit']
+        : MileageUnit.mi.name;
+    if (mileageUnit is! String || !MileageUnit.values.asNameMap().containsKey(mileageUnit)) {
       return badRequest();
     }
     final vehicle = await _ownedVehicles(request.userId).create(
       id: resource.id,
-      distanceUnit: DistanceUnit.values.byName(distanceUnit),
+      mileageUnit: MileageUnit.values.byName(mileageUnit),
       name: name,
       manufactureDate: manufactureDate,
     );
@@ -73,12 +73,12 @@ class VehiclesController(
   @override
   Future<Response> updateResource(Request request, ResourceTarget target, Resource resource) async {
     final attributes = resource.attributes;
-    final unit = attributes['distance_unit'];
-    if (attributes.containsKey('distance_unit') &&
-        (unit is! String || !DistanceUnit.values.asNameMap().containsKey(unit))) {
+    final unit = attributes['mileage_unit'];
+    if (attributes.containsKey('mileage_unit') &&
+        (unit is! String || !MileageUnit.values.asNameMap().containsKey(unit))) {
       return badRequest();
     }
-    final distanceUnit = unit is String ? DistanceUnit.values.byName(unit) : null;
+    final mileageUnit = unit is String ? MileageUnit.values.byName(unit) : null;
     final name = _parseName(attributes['name']);
     final manufactureDate = parseDate(attributes['manufacture_date'], clock: _clock);
     if ((attributes.containsKey('name') && name == null) ||
@@ -91,7 +91,7 @@ class VehiclesController(
         id: target.id,
         name: name,
         manufactureDate: manufactureDate,
-        distanceUnit: distanceUnit,
+        mileageUnit: mileageUnit,
       );
     } on InvalidRecord {
       return badRequest();

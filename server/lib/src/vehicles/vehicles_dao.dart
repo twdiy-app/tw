@@ -2,26 +2,26 @@ import 'package:postgres/postgres.dart';
 import 'package:server/src/db/database.dart';
 import 'package:server/src/db/invalid_record.dart';
 import 'package:shared/time.dart';
-import 'package:shared/api.dart' show DistanceUnit;
+import 'package:shared/api.dart' show MileageUnit;
 
 class VehiclesDAO(final ScopedDatabase _database, {final Clock _clock = systemClock}) {
   Future<VehicleRecord> create({
     required String id,
     required String name,
     required DateTime manufactureDate,
-    required DistanceUnit distanceUnit,
+    required MileageUnit mileageUnit,
   }) async {
     final rows = await _database.execute(
       Sql.named('''
-INSERT INTO vehicles (id, name, manufacture_date, distance_unit, created_at, updated_at)
-VALUES (@id:uuid, @name:text, @manufacture_date:date, @distance_unit:text, @now:timestamp, @now:timestamp)
-RETURNING id, name, owner_id, manufacture_date, distance_unit
+INSERT INTO vehicles (id, name, manufacture_date, mileage_unit, created_at, updated_at)
+VALUES (@id:uuid, @name:text, @manufacture_date:date, @mileage_unit:text, @now:timestamp, @now:timestamp)
+RETURNING id, name, owner_id, manufacture_date, mileage_unit
 '''),
       parameters: {
         'id': id,
         'name': name,
         'manufacture_date': manufactureDate,
-        'distance_unit': distanceUnit.name,
+        'mileage_unit': mileageUnit.name,
         'now': _clock(),
       },
     );
@@ -31,7 +31,7 @@ RETURNING id, name, owner_id, manufacture_date, distance_unit
   Future<List<VehicleRecord>> fetchAll() async {
     final rows = await _database.execute(
       Sql.named('''
-SELECT id, name, owner_id, manufacture_date, distance_unit
+SELECT id, name, owner_id, manufacture_date, mileage_unit
 FROM vehicles
 ORDER BY created_at
 '''),
@@ -42,7 +42,7 @@ ORDER BY created_at
   Future<VehicleRecord?> fetchById({required String id}) async {
     final rows = await _database.execute(
       Sql.named('''
-SELECT id, name, owner_id, manufacture_date, distance_unit
+SELECT id, name, owner_id, manufacture_date, mileage_unit
 FROM vehicles
 WHERE id = @id:uuid
 '''),
@@ -58,7 +58,7 @@ WHERE id = @id:uuid
     required String id,
     String? name,
     DateTime? manufactureDate,
-    DistanceUnit? distanceUnit,
+    MileageUnit? mileageUnit,
   }) => _database.runTx((session) async {
     final vehicles = await session.execute(
       Sql.named('''
@@ -88,16 +88,16 @@ LIMIT 1
 UPDATE vehicles
 SET name = COALESCE(@name:text, name),
     manufacture_date = COALESCE(@manufacture_date:date, manufacture_date),
-    distance_unit = COALESCE(@distance_unit:text, distance_unit),
+    mileage_unit = COALESCE(@mileage_unit:text, mileage_unit),
     updated_at = @now:timestamp
 WHERE id = @id:uuid
-RETURNING id, name, owner_id, manufacture_date, distance_unit
+RETURNING id, name, owner_id, manufacture_date, mileage_unit
 '''),
       parameters: {
         'id': id,
         'name': name,
         'manufacture_date': manufactureDate,
-        'distance_unit': distanceUnit?.name,
+        'mileage_unit': mileageUnit?.name,
         'now': _clock(),
       },
     );
@@ -125,14 +125,14 @@ class const VehicleRecord({
   required final String name,
   required final String ownerId,
   required final DateTime manufactureDate,
-  required final DistanceUnit distanceUnit,
+  required final MileageUnit mileageUnit,
 }) {
   static VehicleRecord fromRow(ResultRow row) => VehicleRecord(
     id: row[0] as String,
     name: row[1] as String,
     ownerId: row[2] as String,
     manufactureDate: dateOnly(row[3] as DateTime),
-    distanceUnit: DistanceUnit.values.byName(row[4] as String),
+    mileageUnit: MileageUnit.values.byName(row[4] as String),
   );
 }
 

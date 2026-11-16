@@ -30,12 +30,12 @@ void main() {
     expect(await client.listServices(vehicle.id), isEmpty);
   });
 
-  for (final unit in DistanceUnit.values) {
+  for (final unit in MileageUnit.values) {
     test('create and list an odometer-only entry in ${unit.name}', () async {
       final target = await client.createVehicle(
         name: 'Corolla',
         manufactureDate: manufactured,
-        distanceUnit: unit,
+        mileageUnit: unit,
       );
       final created = await client.createService(target.id, date: serviceDate, odometer: 150);
       expect(created.id, isNotEmpty);
