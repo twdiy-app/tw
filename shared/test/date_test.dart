@@ -17,12 +17,10 @@ void main() {
   });
 
   test('vehicle and service DTOs preserve calendar dates', () {
-    final resource = Resource('vehicles', 'vehicle-id')
-      ..attributes.addAll({
-        'name': 'Civic',
-        'manufacture_date': '2020-05-01',
-        'distance_unit': 'mi',
-      });
+    final resource = Resource(
+      'vehicles',
+      'vehicle-id',
+    )..attributes.addAll({'name': 'Civic', 'manufacture_date': '2020-05-01', 'mileage_unit': 'mi'});
     final vehicle = resource.toVehicle();
     final service =
         (Resource('services', 'service-id')

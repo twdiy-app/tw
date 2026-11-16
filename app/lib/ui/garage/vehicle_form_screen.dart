@@ -15,7 +15,7 @@ class const VehicleFormScreen({
   State<VehicleFormScreen> createState() => _VehicleFormScreenState();
   static const errorSnackBarKey = ValueKey('vehicle-save-error-snackbar');
   static const nameFieldKey = ValueKey('vehicle-name-field');
-  static const distanceUnitFieldKey = ValueKey('vehicle-distance-unit-field');
+  static const mileageUnitFieldKey = ValueKey('vehicle-mileage-unit-field');
   static const dateFieldKey = ValueKey('vehicle-date-field');
   static const saveButtonKey = ValueKey('vehicle-save-button');
 }
@@ -23,7 +23,7 @@ class const VehicleFormScreen({
 class _VehicleFormScreenState extends State<VehicleFormScreen> {
   late final VehicleRepo _repo = RepositoryProvider.read(context).vehicleRepo;
   final _formKey = GlobalKey<FormState>();
-  DistanceUnit _distanceUnit = .mi;
+  MileageUnit _mileageUnit = .mi;
   DateTime? _manufactureDate;
   String _name = '';
   final _submission = FormSubmissionController();
@@ -65,19 +65,20 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
                 },
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<DistanceUnit>(
-                key: VehicleFormScreen.distanceUnitFieldKey,
-                decoration: InputDecoration(labelText: 'Distance Unit'),
-                initialValue: widget.vehicle?.distanceUnit ?? .mi,
-                items: DistanceUnit.values
-                    .map((it) => DropdownMenuItem<DistanceUnit>(value: it, child: Text(it.name)))
+              DropdownButtonFormField<MileageUnit>(
+                key: VehicleFormScreen.mileageUnitFieldKey,
+                decoration: InputDecoration(
+                  labelText: 'Mileage Unit',
+                  helperText: _isEditing ? 'Existing mileage values will not be converted.' : null,
+                ),
+                initialValue: widget.vehicle?.mileageUnit ?? .mi,
+                items: MileageUnit.values
+                    .map((it) => DropdownMenuItem<MileageUnit>(value: it, child: Text(it.name)))
                     .toList(),
                 onSaved: (val) {
-                  _distanceUnit = val!;
+                  _mileageUnit = val!;
                 },
-                onChanged: _isEditing || _submission.isSubmitting
-                    ? null
-                    : (_) {}, // enables the control
+                onChanged: _submission.isSubmitting ? null : (_) {}, // enables the control
               ),
               DateFormField(
                 key: VehicleFormScreen.dateFieldKey,
@@ -135,12 +136,17 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   Future<void> _persistVehicle() async {
     final vehicle = widget.vehicle;
     if (vehicle != null) {
-      await _repo.update(vehicle.id, name: _name, manufactureDate: _manufactureDate!);
+      await _repo.update(
+        vehicle.id,
+        name: _name,
+        manufactureDate: _manufactureDate!,
+        mileageUnit: _mileageUnit,
+      );
     } else {
       await _repo.create(
         name: _name,
         manufactureDate: _manufactureDate!,
-        distanceUnit: _distanceUnit,
+        mileageUnit: _mileageUnit,
       );
     }
   }

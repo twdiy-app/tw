@@ -6,10 +6,15 @@ abstract interface class VehicleRepo {
   Future<void> create({
     required String name,
     required DateTime manufactureDate,
-    required DistanceUnit distanceUnit,
+    required MileageUnit mileageUnit,
   });
 
-  Future<void> update(String id, {required String name, required DateTime manufactureDate});
+  Future<void> update(
+    String id, {
+    required String name,
+    required DateTime manufactureDate,
+    MileageUnit? mileageUnit,
+  });
 
   Future<void> delete(String id);
 }

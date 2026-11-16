@@ -4,7 +4,7 @@ import 'package:shared/model.dart';
 class const ServiceCard({
   super.key,
   required final Service service,
-  required final DistanceUnit distanceUnit,
+  required final MileageUnit mileageUnit,
   required final ValueChanged<ServiceAction> onAction,
 }) extends StatelessWidget {
   static ValueKey<String> menuKey(String serviceId) => ValueKey('service-menu-$serviceId');
@@ -48,7 +48,7 @@ class const ServiceCard({
         subtitle: Column(
           crossAxisAlignment: .start,
           children: [
-            Text('${localizations.formatDecimal(service.odometer)} ${distanceUnit.name}'),
+            Text('${localizations.formatDecimal(service.odometer)} ${mileageUnit.name}'),
             if (service.details.isNotEmpty) Text(service.details),
           ],
         ),

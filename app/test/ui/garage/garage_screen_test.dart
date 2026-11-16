@@ -130,7 +130,7 @@ void main() {
         final form = VehicleFormRobot(tester);
         await garage.tapNewVehicle();
         await form.enterName('New Car');
-        await form.selectDistanceUnit('km');
+        await form.selectMileageUnit('km');
         await form.selectDayAndConfirm('2');
         await form.saveForm(pump: .settle);
 
@@ -252,7 +252,7 @@ void main() {
           expect(findGarageScreen, findsNothing);
           expect(findServiceScreen, findsNothing);
           expect(find.text(vehicle.name), findsOneWidget);
-          expect(form.distanceUnitLabel, equals(vehicle.distanceUnit.name));
+          expect(form.mileageUnitLabel, equals(vehicle.mileageUnit.name));
           expect(form.selectedDate, equals(harness.clock.now()));
           expect(form.odometer, isEmpty);
           await form.enterOdometer('12345');

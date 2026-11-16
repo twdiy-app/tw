@@ -34,15 +34,15 @@ void main() {
     });
 
     group('Creation', () {
-      testWidgets('distance units are selectable', (tester) async {
+      testWidgets('mileage units are selectable', (tester) async {
         final harness = Harness();
         final form = VehicleFormRobot(tester);
         await harness.pumpForm(tester);
-        expect(form.selectedDistanceUnit, equals(DistanceUnit.mi));
+        expect(form.selectedMileageUnit, equals(MileageUnit.mi));
 
-        await form.selectDistanceUnit('km');
+        await form.selectMileageUnit('km');
 
-        expect(form.selectedDistanceUnit, equals(DistanceUnit.km));
+        expect(form.selectedMileageUnit, equals(MileageUnit.km));
       });
 
       testWidgets('manufacture date can be selected and a subsequent change cancelled', (
@@ -95,15 +95,13 @@ void main() {
         });
       });
 
-      testWidgets('saves trimmed name, date, and distance unit and returns success', (
-        tester,
-      ) async {
+      testWidgets('saves trimmed name, date, and mileage unit and returns success', (tester) async {
         final harness = Harness();
         final form = VehicleFormRobot(tester);
         await harness.pumpForm(tester);
         await form.enterName('  Ford T  ');
         await form.selectDayAndConfirm('13');
-        await form.selectDistanceUnit('km');
+        await form.selectMileageUnit('km');
 
         await form.saveForm(pump: .settle);
 
@@ -112,7 +110,7 @@ void main() {
         final created = harness.repo.vehicles.values.single;
         expect(created.name, equals('Ford T'));
         expect(created.manufactureDate, equals(DateTime(2009, 10, 13)));
-        expect(created.distanceUnit, equals(DistanceUnit.km));
+        expect(created.mileageUnit, equals(MileageUnit.km));
       });
 
       testWidgets('disables fields while saving, retains inputs after failure, and permits retry', (
@@ -123,7 +121,7 @@ void main() {
         await harness.pumpForm(tester);
         await form.enterName('   Ford T');
         await form.selectDayAndConfirm('13');
-        await form.selectDistanceUnit('km');
+        await form.selectMileageUnit('km');
         final pending = harness.repo.pauseNextCreate();
 
         await form.saveForm();
@@ -133,9 +131,7 @@ void main() {
         expect(form.saveButton.enabled, isFalse);
         expect(tester.widget<TextFormField>(form.findNameField).enabled, isFalse);
         expect(
-          tester
-              .widget<DropdownButtonFormField<DistanceUnit>>(form.findDistanceUnitField)
-              .onChanged,
+          tester.widget<DropdownButtonFormField<MileageUnit>>(form.findMileageUnitField).onChanged,
           isNull,
         );
         final dateInput = find.descendant(of: form.findDateField, matching: find.byType(TextField));
@@ -152,14 +148,12 @@ void main() {
         expect(form.saveButton.enabled, isTrue);
         expect(tester.widget<TextFormField>(form.findNameField).enabled, isTrue);
         expect(
-          tester
-              .widget<DropdownButtonFormField<DistanceUnit>>(form.findDistanceUnitField)
-              .onChanged,
+          tester.widget<DropdownButtonFormField<MileageUnit>>(form.findMileageUnitField).onChanged,
           isNotNull,
         );
         expect(tester.widget<TextField>(dateInput).enabled, isTrue);
         expect(form.name, equals('   Ford T'));
-        expect(form.selectedDistanceUnit, equals(DistanceUnit.km));
+        expect(form.selectedMileageUnit, equals(MileageUnit.km));
         expect(form.selectedDate, equals(DateTime(2009, 10, 13)));
         expect(harness.repo.vehicles, isEmpty);
 
@@ -172,20 +166,18 @@ void main() {
     });
 
     group('Editing', () {
-      testWidgets('prefills properties and locks distance units', (tester) async {
+      testWidgets('prefills properties and allows changing mileage units', (tester) async {
         final vehicle = samples.santaFe;
         final harness = Harness(vehicle: vehicle, initialVehicles: samples.sampleVehicles);
         final form = VehicleFormRobot(tester);
         await harness.pumpForm(tester);
 
         expect(form.selectedDate, equals(vehicle.manufactureDate));
-        expect(form.selectedDistanceUnit, equals(vehicle.distanceUnit));
+        expect(form.selectedMileageUnit, equals(vehicle.mileageUnit));
         expect(form.name, equals(vehicle.name));
         expect(
-          tester
-              .widget<DropdownButtonFormField<DistanceUnit>>(form.findDistanceUnitField)
-              .onChanged,
-          isNull,
+          tester.widget<DropdownButtonFormField<MileageUnit>>(form.findMileageUnitField).onChanged,
+          isNotNull,
         );
       });
 
@@ -197,6 +189,7 @@ void main() {
         final form = VehicleFormRobot(tester);
         await harness.pumpForm(tester);
         await form.enterName('  Updated car  ');
+        await form.selectMileageUnit('mi');
         await form.selectDayAndConfirm('13');
         final pending = harness.repo.pauseNextUpdate();
 
@@ -213,7 +206,7 @@ void main() {
         expect(updated.id, equals(vehicle.id));
         expect(updated.name, equals('Updated car'));
         expect(updated.manufactureDate, equals(DateTime(2013, 1, 13)));
-        expect(updated.distanceUnit, equals(vehicle.distanceUnit));
+        expect(updated.mileageUnit, equals(MileageUnit.mi));
         expect(harness.repo.vehicles[samples.fourRunner.id], same(samples.fourRunner));
       });
 
@@ -235,7 +228,7 @@ void main() {
         expect(form.saveButton.enabled, isTrue);
         expect(form.name, equals('Updated car'));
         expect(form.selectedDate, equals(DateTime(2013, 1, 13)));
-        expect(form.selectedDistanceUnit, equals(vehicle.distanceUnit));
+        expect(form.selectedMileageUnit, equals(vehicle.mileageUnit));
         expect(harness.repo.vehicles[vehicle.id], same(vehicle));
 
         await form.saveForm(pump: .settle);

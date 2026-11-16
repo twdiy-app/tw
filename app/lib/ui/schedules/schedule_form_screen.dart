@@ -81,7 +81,7 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                 validator: _validateInterval,
                 decoration: InputDecoration(
                   labelText: 'Distance interval',
-                  suffixText: widget.vehicle.distanceUnit.name,
+                  suffixText: widget.vehicle.mileageUnit.name,
                 ),
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.next,

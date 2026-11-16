@@ -92,7 +92,7 @@ void main() {
         expect(findServiceFormScreen, findsOneWidget);
         expect(findServiceScreen, findsNothing);
         expect(find.text(vehicle.name), findsOneWidget);
-        expect(form.distanceUnitLabel, equals(vehicle.distanceUnit.name));
+        expect(form.mileageUnitLabel, equals(vehicle.mileageUnit.name));
         expect(form.saveButton.enabled, isTrue);
 
         await tester.pageBack();
@@ -223,7 +223,7 @@ void main() {
         expect(form.selectedDate, equals(inspection.date));
         expect(form.odometer, equals(inspection.odometer.toString()));
         expect(form.details, equals(inspection.details));
-        expect(form.distanceUnitLabel, equals(samples.santaFe.distanceUnit.name));
+        expect(form.mileageUnitLabel, equals(samples.santaFe.mileageUnit.name));
         await form.enterDetails('Unsaved edit');
 
         await tester.pageBack();
@@ -339,7 +339,7 @@ void main() {
 
             expect(services.findDeleteConfirmation, findsOneWidget);
             expect(services.deleteDialog.service, same(service));
-            expect(services.deleteDialog.distanceUnit, equals(vehicle.distanceUnit));
+            expect(services.deleteDialog.mileageUnit, equals(vehicle.mileageUnit));
             expect(harness.repo.deleteCalls, equals(0));
             if (dismiss) {
               await services.dismissServiceDeletion();

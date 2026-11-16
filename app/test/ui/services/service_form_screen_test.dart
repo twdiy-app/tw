@@ -220,7 +220,7 @@ void main() {
         expect(form.selectedDate, equals(service.date));
         expect(form.odometer, equals(service.odometer.toString()));
         expect(form.details, equals(service.details));
-        expect(form.distanceUnitLabel, equals(vehicle.distanceUnit.name));
+        expect(form.mileageUnitLabel, equals(vehicle.mileageUnit.name));
       });
     }
 

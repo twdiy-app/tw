@@ -4,7 +4,7 @@ import 'package:shared/model.dart';
 class const ServiceDeleteDialog({
   super.key,
   required final Service service,
-  required final DistanceUnit distanceUnit,
+  required final MileageUnit mileageUnit,
 }) extends StatelessWidget {
   static const confirmationKey = ValueKey('service-delete-confirmation');
   static const deleteButtonKey = ValueKey('service-delete-confirmation-delete');
@@ -18,7 +18,7 @@ class const ServiceDeleteDialog({
     return AlertDialog(
       title: const Text('Delete service?'),
       content: Text(
-        'Delete the service on $date at $odometer ${distanceUnit.name}? This cannot be undone.',
+        'Delete the service on $date at $odometer ${mileageUnit.name}? This cannot be undone.',
       ),
       actions: [
         TextButton(

@@ -86,7 +86,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   ScheduleCard _buildScheduleCard(Schedule schedule) => ScheduleCard(
     key: ScheduleScreen.scheduleKey(schedule.id),
     schedule: schedule,
-    distanceUnit: widget.vehicle.distanceUnit,
+    mileageUnit: widget.vehicle.mileageUnit,
     onAction: (action) => _handleScheduleAction(action, schedule),
   );
 

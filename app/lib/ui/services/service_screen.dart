@@ -89,7 +89,7 @@ class _ServiceScreenState extends State<ServiceScreen> {
   ServiceCard _buildServiceCard(Service service) => ServiceCard(
     key: ServiceScreen.serviceKey(service.id),
     service: service,
-    distanceUnit: widget.vehicle.distanceUnit,
+    mileageUnit: widget.vehicle.mileageUnit,
     onAction: (action) => _handleServiceAction(action, service),
   );
 
@@ -132,7 +132,7 @@ class _ServiceScreenState extends State<ServiceScreen> {
         builder: (_) => ServiceDeleteDialog(
           key: ServiceDeleteDialog.confirmationKey,
           service: service,
-          distanceUnit: widget.vehicle.distanceUnit,
+          mileageUnit: widget.vehicle.mileageUnit,
         ),
       ) ??
       false;

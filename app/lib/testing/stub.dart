@@ -41,14 +41,14 @@ class InMemoryVehicleRepo({Iterable<Vehicle> initialVehicles = const []}) implem
   Future<void> create({
     required String name,
     required DateTime manufactureDate,
-    required DistanceUnit distanceUnit,
+    required MileageUnit mileageUnit,
   }) async {
     await _createGate.wait();
     String id;
     do {
       id = 'vehicle-${_nextId++}';
     } while (vehicles.containsKey(id));
-    final v = Vehicle(id, name: name, manufactureDate: manufactureDate, distanceUnit: distanceUnit);
+    final v = Vehicle(id, name: name, manufactureDate: manufactureDate, mileageUnit: mileageUnit);
     vehicles[v.id] = v;
   }
 
@@ -60,7 +60,12 @@ class InMemoryVehicleRepo({Iterable<Vehicle> initialVehicles = const []}) implem
   }
 
   @override
-  Future<void> update(String id, {required String name, required DateTime manufactureDate}) async {
+  Future<void> update(
+    String id, {
+    required String name,
+    required DateTime manufactureDate,
+    MileageUnit? mileageUnit,
+  }) async {
     await _updateGate.wait();
     final v = vehicles[id];
     if (v == null) {
@@ -70,7 +75,7 @@ class InMemoryVehicleRepo({Iterable<Vehicle> initialVehicles = const []}) implem
       id,
       name: name,
       manufactureDate: manufactureDate,
-      distanceUnit: v.distanceUnit,
+      mileageUnit: mileageUnit ?? v.mileageUnit,
     );
   }
 

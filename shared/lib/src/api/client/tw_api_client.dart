@@ -75,14 +75,14 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
   Future<Vehicle> createVehicle({
     required String name,
     required DateTime manufactureDate,
-    DistanceUnit distanceUnit = DistanceUnit.mi,
+    MileageUnit mileageUnit = MileageUnit.mi,
   }) async {
     final response = await _jsonApi.createNew(
       ResourceType.vehicles,
       attributes: {
         'name': name,
         'manufacture_date': _date(manufactureDate),
-        'distance_unit': distanceUnit.name,
+        'mileage_unit': mileageUnit.name,
       },
     );
     return response.resource.toVehicle();
@@ -96,12 +96,18 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
   Future<Vehicle> fetchVehicle(String id) async =>
       (await _jsonApi.fetchResource(ResourceType.vehicles, id)).resource.toVehicle();
 
-  Future<Vehicle?> updateVehicle(String id, {String? name, DateTime? manufactureDate}) async {
+  Future<Vehicle?> updateVehicle(
+    String id, {
+    String? name,
+    DateTime? manufactureDate,
+    MileageUnit? mileageUnit,
+  }) async {
     final response = await _jsonApi.updateResource(
       ResourceType.vehicles,
       id,
       attributes: {
         'name': ?name,
+        'mileage_unit': ?mileageUnit?.name,
         if (manufactureDate != null) 'manufacture_date': _date(manufactureDate),
       },
     );

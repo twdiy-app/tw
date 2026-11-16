@@ -161,13 +161,13 @@ class GarageRobot(super.tester) extends TestRobot {
 
 class VehicleFormRobot(super.tester) extends TestRobot {
   final findNameField = find.byKey(VehicleFormScreen.nameFieldKey);
-  final findDistanceUnitField = find.byKey(VehicleFormScreen.distanceUnitFieldKey);
+  final findMileageUnitField = find.byKey(VehicleFormScreen.mileageUnitFieldKey);
   final findDateField = find.byKey(VehicleFormScreen.dateFieldKey);
   final findDatePickerDialog = find.byType(DatePickerDialog);
   final findSaveButton = find.byKey(VehicleFormScreen.saveButtonKey);
 
-  DistanceUnit? get selectedDistanceUnit =>
-      tester.state<FormFieldState<DistanceUnit>>(findDistanceUnitField).value;
+  MileageUnit? get selectedMileageUnit =>
+      tester.state<FormFieldState<MileageUnit>>(findMileageUnitField).value;
 
   FilledButton get saveButton => tester.widget<FilledButton>(findSaveButton);
 
@@ -193,12 +193,12 @@ class VehicleFormRobot(super.tester) extends TestRobot {
   Future<void> selectDayAndCancel(String day) =>
       _selectDatePickerDay(findDateField, day, confirm: false);
 
-  Future<void> selectDistanceUnit(String name) async {
-    await tester.tap(findDistanceUnitField);
+  Future<void> selectMileageUnit(String name) async {
+    await tester.tap(findMileageUnitField);
     await tester.pumpAndSettle();
     await tester.tap(
       find
-          .descendant(of: find.byType(DropdownMenuItem<DistanceUnit>), matching: find.text(name))
+          .descendant(of: find.byType(DropdownMenuItem<MileageUnit>), matching: find.text(name))
           .hitTestable(),
     );
     await tester.pumpAndSettle();
@@ -503,7 +503,7 @@ class ServiceFormRobot(super.tester) extends TestRobot {
   bool get dateEnabled => _dateInput.enabled ?? true;
   bool get odometerEnabled => tester.widget<TextFormField>(findOdometerField).enabled;
   bool get detailsEnabled => tester.widget<TextFormField>(findDetailsField).enabled;
-  String? get distanceUnitLabel => _odometerInput.decoration?.suffixText;
+  String? get mileageUnitLabel => _odometerInput.decoration?.suffixText;
 
   TextField get _dateInput => tester.widget<TextField>(
     find.descendant(of: findDateField, matching: find.byType(TextField)),

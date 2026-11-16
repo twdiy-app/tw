@@ -9,7 +9,7 @@ extension ModelResource on Resource {
     manufactureDate:
         tryParseDate(attributes['manufacture_date']) ??
         (throw const FormatException('Invalid manufacture_date')),
-    distanceUnit: DistanceUnit.values.byName(attributes['distance_unit'] as String),
+    mileageUnit: MileageUnit.values.byName(attributes['mileage_unit'] as String),
   );
 
   User toUser() =>

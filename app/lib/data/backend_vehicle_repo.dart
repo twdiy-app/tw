@@ -9,18 +9,28 @@ class BackendVehicleRepo(final TwApiClient _client) implements VehicleRepo {
   Future<void> create({
     required String name,
     required DateTime manufactureDate,
-    required DistanceUnit distanceUnit,
+    required MileageUnit mileageUnit,
   }) async {
     await _client.createVehicle(
       name: name,
       manufactureDate: manufactureDate,
-      distanceUnit: distanceUnit,
+      mileageUnit: mileageUnit,
     );
   }
 
   @override
-  Future<void> update(String id, {required String name, required DateTime manufactureDate}) async {
-    await _client.updateVehicle(id, name: name, manufactureDate: manufactureDate);
+  Future<void> update(
+    String id, {
+    required String name,
+    required DateTime manufactureDate,
+    MileageUnit? mileageUnit,
+  }) async {
+    await _client.updateVehicle(
+      id,
+      name: name,
+      manufactureDate: manufactureDate,
+      mileageUnit: mileageUnit,
+    );
   }
 
   @override

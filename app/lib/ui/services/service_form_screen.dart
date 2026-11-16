@@ -71,7 +71,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
                 onSaved: (value) => _odometer = int.parse(value!.trim()),
                 decoration: InputDecoration(
                   labelText: 'Odometer',
-                  suffixText: widget.vehicle.distanceUnit.name,
+                  suffixText: widget.vehicle.mileageUnit.name,
                 ),
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.next,

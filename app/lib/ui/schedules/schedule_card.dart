@@ -5,7 +5,7 @@ import 'package:app/ui/schedules/schedule_interval.dart';
 class const ScheduleCard({
   super.key,
   required final Schedule schedule,
-  required final DistanceUnit distanceUnit,
+  required final MileageUnit mileageUnit,
   required final ValueChanged<ScheduleAction> onAction,
 }) extends StatelessWidget {
   static ValueKey<String> menuKey(String scheduleId) => ValueKey('schedule-menu-$scheduleId');
@@ -14,7 +14,7 @@ class const ScheduleCard({
   Widget build(BuildContext context) {
     final interval = formatScheduleInterval(
       schedule,
-      distanceUnit,
+      mileageUnit,
       MaterialLocalizations.of(context),
     );
     return Card(

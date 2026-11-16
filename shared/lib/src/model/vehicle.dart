@@ -1,10 +1,10 @@
-import 'package:shared/src/model/distance_unit.dart';
+import 'package:shared/src/model/mileage_unit.dart';
 
 class const Vehicle(
   final String id, {
   required final String name,
   required final DateTime manufactureDate,
-  required final DistanceUnit distanceUnit,
+  required final MileageUnit mileageUnit,
 }) {
   Age ageAsOf(DateTime d) => Age.fromDuration(d.difference(manufactureDate));
 }
