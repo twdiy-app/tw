@@ -32,3 +32,58 @@ its data. See [server setup](server/README.md) for credentials and initializatio
 
 Run `make help` for the target list. Override executables if needed, for example
 `make analyze DART=/path/to/dart`.
+
+## Build the server image
+
+Run from the repository root. Copy [env.example](env.example) to `.env` and
+set `REGISTRY`, `SERVER_IMAGE`, `SERVER_TAG`, and `SERVER_PLATFORM` for your
+deployment. The root `.env` is ignored by Git and uses unquoted,
+Make-compatible `KEY=value` assignments; it is separate from the server's
+runtime configuration.
+
+```sh
+cp env.example .env
+# Edit .env before pushing.
+make build-server
+make push-server
+```
+
+`build-server` includes both the server and its local `shared` dependency.
+`push-server` builds first, then pushes `REGISTRY/SERVER_IMAGE:SERVER_TAG`.
+Authenticate with `docker login` separately if the registry requires it.
+Use a new tag for each deployment.
+
+Without `.env`, the build defaults to `tw-server:local` on Docker's default
+platform. Pushing requires `REGISTRY`. Override settings per invocation:
+
+```sh
+make push-server REGISTRY=registry.example.com:5000 SERVER_TAG=dev-2
+```
+
+Use `ENV_FILE=/path/to/settings.env` to select a different settings file.
+
+For Helm deployment, also set `KUBE_CONTEXT`, `KUBE_NAMESPACE`,
+`SERVER_RELEASE`, and `SERVER_VALUES_FILE` in `.env`, then run
+`make deploy-server`. The referenced local values file supplies the image, API URL,
+and other chart overrides. Keep its image reference in sync with builds. Install PostgreSQL and create the OAuth Secret first; see the
+[server chart](server/helm/server/README.md).
+
+The build compiles a native Dart executable. The runtime image includes the
+database migrations and runs the server on port 8080. Supply configuration at
+runtime through environment variables: `BASE_URI`, `DATABASE_HOST`,
+`DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_SYSTEM_USERNAME`,
+`DATABASE_SYSTEM_PASSWORD`, `DATABASE_TENANT_USERNAME`,
+`DATABASE_TENANT_PASSWORD`, `GOOGLE_OAUTH_CLIENT_ID`, and
+`GOOGLE_OAUTH_CLIENT_SECRET`. See [server setup](server/README.md) for the
+local database configuration. Environment files are not included in the image.
+
+To build and push an image for both AMD64 and ARM64 nodes, use a registry tag
+you can push to:
+
+```sh
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -f server/Dockerfile -t <registry>/tw-server:<tag> --push .
+```
+
+The single-platform build targets Docker's default build platform. For a local
+ARM64 image, add `--platform linux/arm64` to `docker build`.

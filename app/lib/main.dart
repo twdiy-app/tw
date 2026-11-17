@@ -20,7 +20,7 @@ void main() {
 }
 
 TwApp _realApp() {
-  final uriDesign = StandardUriDesign(Uri.parse('http://localhost:8080/api/v0'));
+  final uriDesign = StandardUriDesign(Uri.parse('https://api.twdiy.app/api/v0'));
   final handler = http.Client().sendInterop;
   final twApiClient = TwApiClient(uriDesign, handler);
   return TwApp(
