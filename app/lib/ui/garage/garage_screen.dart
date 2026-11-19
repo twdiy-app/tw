@@ -5,7 +5,6 @@ import 'package:app/app/vehicle_service.dart';
 import 'package:shared/model.dart';
 import 'package:app/ui/garage/vehicle_delete_dialog.dart';
 import 'package:app/app/vehicle_repo.dart';
-import 'package:app/time/clock.dart';
 import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/error_retry_view.dart';
@@ -15,6 +14,7 @@ import 'package:app/ui/services/service_screen.dart';
 import 'package:app/ui/services/service_form_screen.dart';
 import 'package:app/ui/operations/operation_screen.dart';
 import 'package:app/ui/garage/vehicle_form_screen.dart';
+import 'package:shared/time.dart';
 
 class const GarageScreen({
   super.key,

@@ -37,7 +37,7 @@ import 'package:uuid/uuid.dart';
 
 class Server(
   final ServerConfig _config, {
-  final Clock _clock = systemClock,
+  final Clock _clock = const Clock(),
   final Handler _catchAll = plainNotFound,
   final Log _log = const NoLog(),
 }) implements ContainerProbes {

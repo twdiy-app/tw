@@ -2,7 +2,7 @@ import 'package:postgres/postgres.dart';
 import 'package:server/src/db/database.dart';
 import 'package:shared/time.dart';
 
-class SchedulesDAO(final Database _database, {final Clock _clock = systemClock}) {
+class SchedulesDAO(final Database _database, {final Clock _clock = const Clock()}) {
   Future<ScheduleRecord?> create({
     required String id,
     required String vehicleId,
@@ -29,7 +29,7 @@ FROM vehicles
 WHERE id = @vehicle_id:uuid 
 RETURNING id
 '''),
-      parameters: {...schedule.toMap(), 'now': _clock()},
+      parameters: {...schedule.toMap(), 'now': _clock.now()},
     );
     return rows.isEmpty ? null : schedule;
   }
@@ -97,7 +97,7 @@ RETURNING *
         'interval_months': intervalMonths,
         'details': details,
         'is_archived': isArchived,
-        'now': _clock(),
+        'now': _clock.now(),
       },
     );
     if (rows.isEmpty) {

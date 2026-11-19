@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
-import 'package:app/testing/fixed_clock.dart';
 import 'package:shared/model.dart';
 import 'package:app/testing/stub.dart' as stub;
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/ui/garage/garage_screen.dart';
 import 'package:app/ui/garage/vehicle_delete_dialog.dart';
+import 'package:shared/time.dart';
 
 import '../../robots.dart';
 
@@ -426,7 +426,7 @@ class Harness({Iterable<Vehicle>? initialVehicles}) {
   final scheduleRepo = stub.InMemoryScheduleRepo();
   final serviceRepo = stub.InMemoryServiceRepo();
   final operationRepo = stub.InMemoryOperationRepo();
-  final clock = FixedClock(DateTime(2009, 10, 15));
+  final clock = ClockMock(DateTime(2009, 10, 15));
 
   Future<void> pumpLoadedScreen(WidgetTester tester, {String userName = 'John Doe'}) async {
     await pumpScreen(tester, userName: userName);

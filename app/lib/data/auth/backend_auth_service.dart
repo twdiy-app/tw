@@ -5,11 +5,12 @@ import 'package:app/app/auth_service.dart';
 import 'package:app/data/auth/auth_api.dart';
 import 'package:app/data/auth/login_window.dart';
 import 'package:shared/model.dart';
-import 'package:app/time/clock.dart';
+import 'package:shared/time.dart';
 
 class BackendAuthService({
   required final AuthApi _authApi,
   required final LoginWindow Function() _newWindow,
+  final Delayed<void> _delayed = Future.delayed,
   final Clock _clock = const Clock(),
 }) implements AuthService {
   @override
@@ -26,7 +27,7 @@ class BackendAuthService({
         if (window.isClosed) throw UserCancelledException('User cancelled');
         final user = await _authApi.getCurrentUser();
         if (user != null) return user;
-        await _clock.delayed<void>(pollInterval);
+        await _delayed(pollInterval);
       }
       throw TimeoutException('Login never finished');
     } finally {

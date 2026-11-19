@@ -305,10 +305,9 @@ void main() {
       () async {
         await archive(true);
         if (isToday) {
-          final now = systemClock();
           await client.updateService(
             service.id,
-            date: DateTime(now.year, now.month, now.day),
+            date: dateOnly(DateTime.now()),
             odometer: 150,
           );
         }

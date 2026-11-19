@@ -59,15 +59,15 @@ void main() {
   });
 
   test('today is a valid service date', () async {
-    final now = systemClock();
-    final today = DateTime(now.year, now.month, now.day);
+    final now = DateTime.now();
+    final today = dateOnly(now);
     final created = await client.createService(vehicle.id, date: today, odometer: 150);
     expect(created.date, today);
   });
 
   for (final isEditing in [false, true]) {
     test('allow service dates seven days ahead on ${isEditing ? 'editing' : 'creation'}', () async {
-      final now = systemClock();
+      final now = DateTime.now();
       final date = DateTime(now.year, now.month, now.day + 7);
       final existing = isEditing ? await createService() : null;
       final saved = existing == null
@@ -80,7 +80,7 @@ void main() {
     test(
       'reject service dates eight days ahead on ${isEditing ? 'editing' : 'creation'}',
       () async {
-        final now = systemClock();
+        final now = DateTime.now();
         final date = DateTime(now.year, now.month, now.day + 8);
         final existing = isEditing ? await createService() : null;
         await expectLater(

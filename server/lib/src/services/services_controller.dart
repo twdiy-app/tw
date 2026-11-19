@@ -17,7 +17,7 @@ class ServicesController(
   final ServicesTDAOProvider _ownedServices,
   final OperationsDAOProvider _ownedOperations,
   final UriBuilder _uriFor, {
-  final Clock _clock = systemClock,
+  final Clock _clock = const Clock(),
 }) extends BaseController {
   static const _uuid = Uuid();
 

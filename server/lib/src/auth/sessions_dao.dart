@@ -3,7 +3,7 @@ import 'package:server/src/db/database.dart';
 import 'package:shared/time.dart';
 import 'package:uuid/uuid.dart';
 
-class SessionsDAO(final Database database, {Clock clock = systemClock}) {
+class SessionsDAO(final Database database, {Clock clock = const Clock()}) {
   final _clock = clock;
   static const _uuid = Uuid();
 
@@ -14,7 +14,7 @@ class SessionsDAO(final Database database, {Clock clock = systemClock}) {
 INSERT INTO sessions (id, token_hash, nonce, user_id, created_at, updated_at)
 VALUES (@id:uuid, @token_hash:text, @nonce:text, @user_id:uuid, @now:timestamp, @now:timestamp)
 '''),
-      parameters: {...session.toMap(), 'now': _clock()},
+      parameters: {...session.toMap(), 'now': _clock.now()},
     );
     return session;
   }
@@ -79,7 +79,7 @@ SET user_id = @user_id:uuid, nonce = NULL, updated_at = @now:timestamp
 WHERE nonce = @nonce:text
 RETURNING id, token_hash, nonce, user_id
 '''),
-      parameters: {'nonce': nonce, 'user_id': userId, 'now': _clock()},
+      parameters: {'nonce': nonce, 'user_id': userId, 'now': _clock.now()},
     );
     if (rows.isEmpty) return null;
     return SessionRecord.fromMap(rows.single.toColumnMap());
@@ -92,7 +92,7 @@ DELETE FROM sessions
 WHERE user_id IS NULL
   AND created_at < @cutoff:timestamp
 '''),
-      parameters: {'cutoff': _clock().subtract(maxAge)},
+      parameters: {'cutoff': _clock.now().subtract(maxAge)},
     );
   }
 

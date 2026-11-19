@@ -4,7 +4,7 @@ import 'package:server/src/db/invalid_record.dart';
 import 'package:shared/time.dart';
 import 'package:shared/api.dart' show MileageUnit;
 
-class VehiclesDAO(final ScopedDatabase _database, {final Clock _clock = systemClock}) {
+class VehiclesDAO(final ScopedDatabase _database, {final Clock _clock = const Clock()}) {
   Future<VehicleRecord> create({
     required String id,
     required String name,
@@ -22,7 +22,7 @@ RETURNING id, name, owner_id, manufacture_date, mileage_unit
         'name': name,
         'manufacture_date': manufactureDate,
         'mileage_unit': mileageUnit.name,
-        'now': _clock(),
+        'now': _clock.now(),
       },
     );
     return VehicleRecord.fromRow(rows.single);
@@ -98,7 +98,7 @@ RETURNING id, name, owner_id, manufacture_date, mileage_unit
         'name': name,
         'manufacture_date': manufactureDate,
         'mileage_unit': mileageUnit?.name,
-        'now': _clock(),
+        'now': _clock.now(),
       },
     );
     if (rows.isEmpty) {

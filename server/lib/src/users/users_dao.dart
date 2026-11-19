@@ -3,7 +3,7 @@ import 'package:server/src/db/database.dart';
 import 'package:shared/time.dart';
 import 'package:uuid/uuid.dart';
 
-class UsersDAO(final Database database, {final Clock _clock = systemClock}) {
+class UsersDAO(final Database database, {final Clock _clock = const Clock()}) {
   static const _uuid = Uuid();
 
   Future<UserRecord?> fetch(String id) async {
@@ -29,7 +29,7 @@ ON CONFLICT (email) DO UPDATE
 SET name = EXCLUDED.name, updated_at = EXCLUDED.updated_at
 RETURNING id, email, name
 '''),
-      parameters: {...user.toMap(), 'now': _clock()},
+      parameters: {...user.toMap(), 'now': _clock.now()},
     );
     return UserRecord.fromMap(rows.single.toColumnMap());
   }

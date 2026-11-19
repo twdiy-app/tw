@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:app/time/clock.dart';
+import 'package:shared/time.dart';
 
 /// Date picker which displays the selected date as text
-class const DateFormField({
+class const DateFormField ({
   super.key,
   super.initialValue,
   super.validator,
@@ -43,7 +43,9 @@ class _DateFormFieldState extends FormFieldState<DateTime> {
     final format = widget._format;
     if (format != null) return format(value);
     final date = value;
-    return date == null ? '' : MaterialLocalizations.of(context).formatShortDate(date);
+    return date == null ? '' : MaterialLocalizations
+        .of(context)
+        .formatShortDate(date);
   }
 
   @override
@@ -67,20 +69,22 @@ class _DateFormFieldState extends FormFieldState<DateTime> {
   @override
   DateFormField get widget => super.widget as DateFormField;
 
-  Widget _buildInput() => TextField(
-    controller: _controller,
-    enabled: widget.enabled,
-    readOnly: true,
-    onTap: () async {
-      final selected = await showDatePicker(
-        context: context,
-        initialDate: value ?? widget._clock.now(),
-        firstDate: DateFormField._firstDate,
-        lastDate: DateFormField._lastDate,
+  Widget _buildInput() =>
+      TextField(
+        controller: _controller,
+        enabled: widget.enabled,
+        readOnly: true,
+        onTap: () async {
+          final selected = await showDatePicker(
+            context: context,
+            initialDate: value ?? widget._clock.now(),
+            firstDate: DateFormField._firstDate,
+            lastDate: DateFormField._lastDate,
+          );
+          if (!mounted || !widget.enabled || selected == null) return;
+          didChange(selected);
+        },
+        decoration: (widget._decoration ?? const InputDecoration()).copyWith(
+            errorText: errorText),
       );
-      if (!mounted || !widget.enabled || selected == null) return;
-      didChange(selected);
-    },
-    decoration: (widget._decoration ?? const InputDecoration()).copyWith(errorText: errorText),
-  );
 }

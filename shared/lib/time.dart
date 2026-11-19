@@ -1,10 +1,17 @@
 library;
 
-/// Returns current UTC datetime
-typedef Clock = DateTime Function();
+import 'dart:async';
 
-/// Default implementation reads system time
-DateTime systemClock() => DateTime.now().toUtc();
+typedef Delayed<T> = Future<T> Function(Duration, [FutureOr<T> Function()? computation]);
+
+class const Clock() {
+  DateTime now() => DateTime.now();
+}
+
+class ClockMock(var DateTime nowValue) extends Clock {
+  @override
+  DateTime now() => nowValue;
+}
 
 DateTime dateOnly(DateTime value) => DateTime(value.year, value.month, value.day);
 

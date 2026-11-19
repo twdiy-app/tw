@@ -21,7 +21,7 @@ class VehiclesController(
   final SchedulesTDAOProvider _ownedSchedules,
   final ServicesTDAOProvider _ownedServices,
   final UriBuilder _uriFor, {
-  final Clock _clock = systemClock,
+  final Clock _clock = const Clock(),
 }) extends BaseController {
   static const _uuid = Uuid();
 

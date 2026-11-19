@@ -3,7 +3,7 @@ import 'package:server/src/db/database.dart';
 import 'package:server/src/db/invalid_record.dart';
 import 'package:shared/time.dart';
 
-class ServicesDAO(final ScopedDatabase _database, {final Clock _clock = systemClock}) {
+class ServicesDAO(final ScopedDatabase _database, {final Clock _clock = const Clock()}) {
   Future<ServiceRecord?> create({
     required String id,
     required String vehicleId,
@@ -28,7 +28,7 @@ RETURNING *
         'date': date,
         'odometer': odometer,
         'details': details,
-        'now': _clock(),
+        'now': _clock.now(),
       },
     );
     return rows.isEmpty ? null : ServiceRecord.fromMap(rows.single.toColumnMap());
@@ -89,7 +89,7 @@ RETURNING *
         'date': date,
         'odometer': odometer,
         'details': details,
-        'now': _clock(),
+        'now': _clock.now(),
       },
     );
     return rows.isEmpty ? null : ServiceRecord.fromMap(rows.single.toColumnMap());
