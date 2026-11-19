@@ -10,7 +10,7 @@ class const ServiceFormScreen({
   super.key,
   required final Vehicle vehicle,
   final Service? service,
-  final Clock clock = const Clock(),
+  final Now now = DateTime.now,
 }) extends StatefulWidget {
   static const dateFieldKey = ValueKey('service-date-field');
   static const odometerFieldKey = ValueKey('service-odometer-field');
@@ -51,12 +51,12 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
               const SizedBox(height: 12),
               DateFormField(
                 key: ServiceFormScreen.dateFieldKey,
-                initialValue: widget.service?.date ?? widget.clock.now(),
+                initialValue: widget.service?.date ?? widget.now(),
                 enabled: !_submission.isSubmitting,
                 validator: (value) => value == null ? 'Please select a date' : null,
                 onSaved: (value) => _date = value!,
                 decoration: const InputDecoration(labelText: 'Date'),
-                clock: widget.clock,
+                now: widget.now,
               ),
               TextFormField(
                 key: ServiceFormScreen.odometerFieldKey,

@@ -37,7 +37,7 @@ import 'package:uuid/uuid.dart';
 
 class Server(
   final ServerConfig _config, {
-  final Clock _clock = const Clock(),
+  final Now _now = DateTime.now,
   final Handler _catchAll = plainNotFound,
   final Log _log = const NoLog(),
 }) implements ContainerProbes {
@@ -69,19 +69,19 @@ class Server(
   void _setupControllers(TenantConnection connection) {
     final db = Database(connection);
 
-    final sessionsDAO = SessionsDAO(db, clock: _clock);
-    final usersDAO = UsersDAO(db, clock: _clock);
+    final sessionsDAO = SessionsDAO(db, now: _now);
+    final usersDAO = UsersDAO(db, now: _now);
     final googleOAuthController = OAuthController(_oauth, sessionsDAO, usersDAO);
 
     VehiclesDAO vehiclesDAOProvider(String ownerId) =>
-        VehiclesDAO(ScopedDatabase(ownerId, connection), clock: _clock);
+        VehiclesDAO(ScopedDatabase(ownerId, connection), now: _now);
     SchedulesDAO schedulesDAOProvider(String ownerId) =>
-        SchedulesDAO(ScopedDatabase(ownerId, connection), clock: _clock);
+        SchedulesDAO(ScopedDatabase(ownerId, connection), now: _now);
     ServicesDAO servicesDAOProvider(String ownerId) =>
-        ServicesDAO(ScopedDatabase(ownerId, connection), clock: _clock);
+        ServicesDAO(ScopedDatabase(ownerId, connection), now: _now);
 
     OperationsDAO operationsDAOProvider(String ownerId) =>
-        OperationsDAO(ScopedDatabase(ownerId, connection), clock: _clock);
+        OperationsDAO(ScopedDatabase(ownerId, connection), now: _now);
 
     final uriDesign = StandardUriDesign(_config.baseUri);
 
@@ -92,7 +92,7 @@ class Server(
         schedulesDAOProvider,
         servicesDAOProvider,
         uriDesign.uri,
-        clock: _clock,
+        now: _now,
       ),
       ResourceType.operations: OperationsController(operationsDAOProvider, uriDesign.uri),
       ResourceType.schedules: SchedulesController(schedulesDAOProvider, uriDesign.uri),
@@ -100,7 +100,7 @@ class Server(
         servicesDAOProvider,
         operationsDAOProvider,
         uriDesign.uri,
-        clock: _clock,
+        now: _now,
       ),
     };
 

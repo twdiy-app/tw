@@ -5,7 +5,6 @@ import 'package:shared/model.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/services/service_form_screen.dart';
-import 'package:shared/time.dart';
 
 import '../../robots.dart';
 
@@ -369,7 +368,7 @@ class Harness({
         builder: (_) => ServiceFormScreen(
           vehicle: vehicle ?? samples.santaFe,
           service: service,
-          clock: ClockMock(DateTime(2026, 11, 28, 15, 30)),
+          now: () => DateTime(2026, 11, 28, 15, 30),
         ),
       ),
     );

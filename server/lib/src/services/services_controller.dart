@@ -17,7 +17,7 @@ class ServicesController(
   final ServicesTDAOProvider _ownedServices,
   final OperationsDAOProvider _ownedOperations,
   final UriBuilder _uriFor, {
-  final Clock _clock = const Clock(),
+  final Now _now = DateTime.now,
 }) extends BaseController {
   static const _uuid = Uuid();
 
@@ -88,7 +88,7 @@ class ServicesController(
   }
 
   ({DateTime date, int odometer, String? details})? _parseInput(Map<String, dynamic> attributes) {
-    final date = parseDate(attributes['date'], clock: _clock, maxDaysInFuture: 7);
+    final date = parseDate(attributes['date'], now: _now, maxDaysInFuture: 7);
     final odometer = attributes['odometer'];
     final details = attributes['details'];
     if (date == null || odometer is! int || odometer < 0 || details != null && details is! String) {

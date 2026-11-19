@@ -5,7 +5,6 @@ import 'package:shared/model.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/garage/vehicle_form_screen.dart';
-import 'package:shared/time.dart';
 
 import '../../robots.dart';
 
@@ -244,7 +243,7 @@ void main() {
 
 class Harness({final Vehicle? vehicle, Iterable<Vehicle> initialVehicles = const []}) {
   final repo = InMemoryVehicleRepo(initialVehicles: initialVehicles);
-  final clock = ClockMock(DateTime(2009, 10, 15));
+  DateTime now() => DateTime(2009, 10, 15);
   final _navigatorKey = GlobalKey<NavigatorState>();
   late Future<bool?> result;
 
@@ -260,7 +259,7 @@ class Harness({final Vehicle? vehicle, Iterable<Vehicle> initialVehicles = const
     );
     result = _navigatorKey.currentState!.push<bool>(
       MaterialPageRoute(
-        builder: (_) => VehicleFormScreen(vehicle: vehicle, clock: clock),
+        builder: (_) => VehicleFormScreen(vehicle: vehicle, now: now),
       ),
     );
     await tester.pumpAndSettle();

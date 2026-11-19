@@ -7,7 +7,6 @@ import 'package:app/data/auth/login_window.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared/model.dart';
-import 'package:shared/time.dart';
 
 void main() {
   setUpAll(() {
@@ -92,7 +91,6 @@ void main() {
       });
 
       test('throws TimeoutException if user never completes login', () async {
-        final clock = ClockMock();
         var inDelay = false;
         const tenSeconds = Duration(seconds: 10);
         final time = DateTime.utc(2026);
@@ -113,7 +111,7 @@ void main() {
         final service = BackendAuthService(
           authApi: authApi,
           newWindow: () => window,
-          clock: clock,
+          now: () => time.add(Duration(seconds: elapsed)),
           delayed: delayed,
         );
 
@@ -121,8 +119,6 @@ void main() {
           expect(inDelay, isFalse);
           return Future.value(null);
         });
-
-        when(() => clock.now()).thenAnswer((_) => time.add(Duration(seconds: elapsed)));
 
         final result = service.login(pollInterval: tenSeconds, pollTimeout: Duration(seconds: 30));
 
@@ -160,5 +156,3 @@ void main() {
 class LoginWindowMock extends Mock implements LoginWindow;
 
 class AuthApiMock extends Mock implements AuthApi;
-
-class ClockMock extends Mock implements Clock;

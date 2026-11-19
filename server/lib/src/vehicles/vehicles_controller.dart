@@ -21,7 +21,7 @@ class VehiclesController(
   final SchedulesTDAOProvider _ownedSchedules,
   final ServicesTDAOProvider _ownedServices,
   final UriBuilder _uriFor, {
-  final Clock _clock = const Clock(),
+  final Now _now = DateTime.now,
 }) extends BaseController {
   static const _uuid = Uuid();
 
@@ -36,7 +36,7 @@ class VehiclesController(
     final resource = newResource.toResource(_uuid.v4);
     final attributes = resource.attributes;
     final name = _parseName(attributes['name']);
-    final manufactureDate = parseDate(attributes['manufacture_date'], clock: _clock);
+    final manufactureDate = parseDate(attributes['manufacture_date'], now: _now);
     if (name == null) {
       return badRequest(OutboundErrorDocument([ErrorObject(title: 'Empty name')]));
     }
@@ -80,7 +80,7 @@ class VehiclesController(
     }
     final mileageUnit = unit is String ? MileageUnit.values.byName(unit) : null;
     final name = _parseName(attributes['name']);
-    final manufactureDate = parseDate(attributes['manufacture_date'], clock: _clock);
+    final manufactureDate = parseDate(attributes['manufacture_date'], now: _now);
     if ((attributes.containsKey('name') && name == null) ||
         (attributes.containsKey('manufacture_date') && manufactureDate == null)) {
       return badRequest();

@@ -6,7 +6,6 @@ import 'package:app/testing/stub.dart' as stub;
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/ui/garage/garage_screen.dart';
 import 'package:app/ui/garage/vehicle_delete_dialog.dart';
-import 'package:shared/time.dart';
 
 import '../../robots.dart';
 
@@ -253,7 +252,7 @@ void main() {
           expect(findServiceScreen, findsNothing);
           expect(find.text(vehicle.name), findsOneWidget);
           expect(form.mileageUnitLabel, equals(vehicle.mileageUnit.name));
-          expect(form.selectedDate, equals(harness.clock.now()));
+          expect(form.selectedDate, equals(harness.now()));
           expect(form.odometer, isEmpty);
           await form.enterOdometer('12345');
 
@@ -290,7 +289,7 @@ void main() {
           expect(harness.repo.listCalls, equals(1));
           final created = harness.serviceRepo.services.values.single;
           expect(created.vehicleId, equals(vehicle.id));
-          expect(created.date, equals(harness.clock.now()));
+          expect(created.date, equals(harness.now()));
           expect(created.odometer, equals(12345));
           expect(created.details, equals('Shortcut service'));
           expect(operations.selectedService, same(created));
@@ -426,7 +425,7 @@ class Harness({Iterable<Vehicle>? initialVehicles}) {
   final scheduleRepo = stub.InMemoryScheduleRepo();
   final serviceRepo = stub.InMemoryServiceRepo();
   final operationRepo = stub.InMemoryOperationRepo();
-  final clock = ClockMock(DateTime(2009, 10, 15));
+  DateTime now() => DateTime(2009, 10, 15);
 
   Future<void> pumpLoadedScreen(WidgetTester tester, {String userName = 'John Doe'}) async {
     await pumpScreen(tester, userName: userName);
@@ -441,7 +440,7 @@ class Harness({Iterable<Vehicle>? initialVehicles}) {
         serviceRepo: serviceRepo,
         operationRepo: operationRepo,
         child: MaterialApp(
-          home: GarageScreen(onLogout: () async {}, userName: userName, clock: clock),
+          home: GarageScreen(onLogout: () async {}, userName: userName, now: now),
         ),
       ),
     );

@@ -3,7 +3,7 @@ import 'package:server/src/db/database.dart';
 import 'package:server/src/db/invalid_record.dart';
 import 'package:shared/time.dart';
 
-class OperationsDAO(final ScopedDatabase _database, {final Clock _clock = const Clock()}) {
+class OperationsDAO(final ScopedDatabase _database, {final Now _now = DateTime.now}) {
   static const _select = '''
 SELECT operation.id, operation.service_id, operation.schedule_id,
        operation.name, operation.details
@@ -75,7 +75,7 @@ WHERE id = @service_id:uuid
         'schedule_id': scheduleId,
         'name': resolvedName,
         'details': details ?? '',
-        'now': _clock.now(),
+        'now': _now(),
       },
     );
     return _fetchById(session, id);
@@ -117,7 +117,7 @@ WHERE id = @id:uuid
         'schedule_id': scheduleId,
         'name': name,
         'details': details,
-        'now': _clock.now(),
+        'now': _now(),
       },
     );
     return _fetchById(session, id);

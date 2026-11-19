@@ -20,7 +20,7 @@ class const GarageScreen({
   super.key,
   required final Future<void> Function() onLogout,
   required final String userName,
-  final Clock clock = const Clock(),
+  final Now now = DateTime.now,
 }) extends StatefulWidget {
   static ValueKey<String> vehicleCardKey(String vehicleId) => ValueKey('vehicle-$vehicleId');
 
@@ -111,7 +111,7 @@ class _GarageScreenState extends State<GarageScreen> {
   Future<void> _openVehicleForm({Vehicle? vehicle}) async {
     final refresh = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => VehicleFormScreen(clock: widget.clock, vehicle: vehicle),
+        builder: (_) => VehicleFormScreen(now: widget.now, vehicle: vehicle),
       ),
     );
     if (refresh == true && mounted) await _model.load();
@@ -120,7 +120,7 @@ class _GarageScreenState extends State<GarageScreen> {
   VehicleCard _buildVehicleCard(Vehicle vehicle) => VehicleCard(
     key: GarageScreen.vehicleCardKey(vehicle.id),
     vehicle: vehicle,
-    now: widget.clock.now(),
+    now: widget.now(),
     onAction: (action) => _handleVehicleAction(action, vehicle),
   );
 
@@ -155,7 +155,7 @@ class _GarageScreenState extends State<GarageScreen> {
   Future<void> _openServiceForm(Vehicle vehicle) async {
     final service = await Navigator.of(context).push<Service>(
       MaterialPageRoute(
-        builder: (_) => ServiceFormScreen(vehicle: vehicle, clock: widget.clock),
+        builder: (_) => ServiceFormScreen(vehicle: vehicle, now: widget.now),
       ),
     );
     if (service == null || !mounted) return;

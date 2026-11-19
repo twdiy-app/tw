@@ -11,7 +11,7 @@ class BackendAuthService({
   required final AuthApi _authApi,
   required final LoginWindow Function() _newWindow,
   final Delayed<void> _delayed = Future.delayed,
-  final Clock _clock = const Clock(),
+  final Now _now = DateTime.now,
 }) implements AuthService {
   @override
   Future<User> login({
@@ -22,8 +22,8 @@ class BackendAuthService({
     try {
       final uri = await _authApi.startLogin();
       await window.navigate(uri);
-      final deadline = _clock.now().add(pollTimeout);
-      while (_clock.now().isBefore(deadline)) {
+      final deadline = _now().add(pollTimeout);
+      while (_now().isBefore(deadline)) {
         if (window.isClosed) throw UserCancelledException('User cancelled');
         final user = await _authApi.getCurrentUser();
         if (user != null) return user;

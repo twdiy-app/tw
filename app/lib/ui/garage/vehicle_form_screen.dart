@@ -6,11 +6,8 @@ import 'package:app/app/vehicle_repo.dart';
 import 'package:app/ui/form/date_form_field.dart';
 import 'package:shared/time.dart';
 
-class const VehicleFormScreen({
-  super.key,
-  final Clock clock = const Clock(),
-  final Vehicle? vehicle,
-}) extends StatefulWidget {
+class const VehicleFormScreen({super.key, final Now now = DateTime.now, final Vehicle? vehicle})
+    extends StatefulWidget {
   @override
   State<VehicleFormScreen> createState() => _VehicleFormScreenState();
   static const errorSnackBarKey = ValueKey('vehicle-save-error-snackbar');
@@ -91,7 +88,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
                   }
                   return null;
                 },
-                clock: widget.clock,
+                now: widget.now,
                 onSaved: (val) {
                   _manufactureDate = val;
                 },

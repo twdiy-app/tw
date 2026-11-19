@@ -3,15 +3,7 @@ library;
 import 'dart:async';
 
 typedef Delayed<T> = Future<T> Function(Duration, [FutureOr<T> Function()? computation]);
-
-class const Clock() {
-  DateTime now() => DateTime.now();
-}
-
-class ClockMock(var DateTime nowValue) extends Clock {
-  @override
-  DateTime now() => nowValue;
-}
+typedef Now = DateTime Function();
 
 DateTime dateOnly(DateTime value) => DateTime(value.year, value.month, value.day);
 
