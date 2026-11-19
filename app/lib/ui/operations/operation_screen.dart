@@ -1,15 +1,15 @@
-import 'package:app/ui/delete_and_refresh.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:app/app/operation_repo.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:app/app/vehicle_service.dart';
-import 'package:shared/model.dart';
-import 'package:app/app/operation_repo.dart';
+import 'package:app/ui/delete_and_refresh.dart';
+import 'package:app/ui/error_retry_view.dart';
+import 'package:app/ui/list_view_model.dart';
+import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/operations/operation_card.dart';
 import 'package:app/ui/operations/operation_delete_dialog.dart';
 import 'package:app/ui/operations/operation_form_screen.dart';
-import 'package:app/ui/list_view_model.dart';
-import 'package:app/ui/loading_view.dart';
-import 'package:app/ui/error_retry_view.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared/model.dart';
 
 class const OperationScreen({super.key, required final VehicleService vehicleService})
     extends StatefulWidget {
@@ -21,6 +21,7 @@ class const OperationScreen({super.key, required final VehicleService vehicleSer
   static const retryButtonKey = ValueKey('operations-retry-button');
   static const deleteErrorSnackBarKey = ValueKey('operation-delete-error-snackbar');
   static const addButtonKey = ValueKey('operations-add-button');
+
   static ValueKey<String> operationKey(String id) => ValueKey('operation-$id');
 
   @override
@@ -46,67 +47,71 @@ class _OperationScreenState extends State<OperationScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Row(
-        children: [
-          const Icon(Icons.build_outlined, size: 30),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisSize: .min,
-              crossAxisAlignment: .start,
-              children: [
-                Text(
-                  widget.vehicleService.vehicle.name,
-                  key: OperationScreen.vehicleNameTextKey,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  MaterialLocalizations.of(context)
-                      .formatShortDate(widget.vehicleService.service.date),
-                  key: OperationScreen.serviceDateTextKey,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+  Widget build(BuildContext context) {
+    final localizations = MaterialLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            const Icon(Icons.build_outlined, size: 30),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisSize: .min,
+                crossAxisAlignment: .start,
+                children: [
+                  Text(
+                    widget.vehicleService.vehicle.name,
+                    key: OperationScreen.vehicleNameTextKey,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${localizations.formatShortDate(widget.vehicleService.service.date)} at ${localizations.formatDecimal(widget.vehicleService.service.odometer)} ${widget.vehicleService.vehicle.mileageUnit.name}',
+                    key: OperationScreen.serviceDateTextKey,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-    body: ListenableBuilder(
-      listenable: _model,
-      builder: (_, _) {
-        if (_model.isLoading) {
-          return const LoadingView(indicatorKey: OperationScreen.loadingIndicatorKey);
-        }
-        if (_model.hasError) {
-          return ErrorRetryView(
-            message: 'Error loading operations',
-            errorTextKey: OperationScreen.errorTextKey,
-            retryButtonKey: OperationScreen.retryButtonKey,
-            onRetry: _model.load,
+      body: ListenableBuilder(
+        listenable: _model,
+        builder: (_, _) {
+          if (_model.isLoading) {
+            return const LoadingView(indicatorKey: OperationScreen.loadingIndicatorKey);
+          }
+          if (_model.hasError) {
+            return ErrorRetryView(
+              message: 'Error loading operations',
+              errorTextKey: OperationScreen.errorTextKey,
+              retryButtonKey: OperationScreen.retryButtonKey,
+              onRetry: _model.load,
+            );
+          }
+          if (_model.items.isEmpty) {
+            return const Center(
+              child: Text('No operations yet', key: OperationScreen.emptyTextKey),
+            );
+          }
+          return ListView.builder(
+            itemCount: _model.items.length,
+            itemBuilder: (_, index) => _buildOperationCard(_model.items[index]),
           );
-        }
-        if (_model.items.isEmpty) {
-          return const Center(child: Text('No operations yet', key: OperationScreen.emptyTextKey));
-        }
-        return ListView.builder(
-          itemCount: _model.items.length,
-          itemBuilder: (_, index) => _buildOperationCard(_model.items[index]),
-        );
-      },
-    ),
-    floatingActionButton: FloatingActionButton.extended(
-      key: OperationScreen.addButtonKey,
-      icon: const Icon(Icons.add),
-      label: const Text('New Operation'),
-      onPressed: () => _openOperationForm(),
-    ),
-  );
+        },
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: OperationScreen.addButtonKey,
+        icon: const Icon(Icons.add),
+        label: const Text('New Operation'),
+        onPressed: () => _openOperationForm(),
+      ),
+    );
+  }
 
   OperationCard _buildOperationCard(Operation operation) => OperationCard(
     key: OperationScreen.operationKey(operation.id),
