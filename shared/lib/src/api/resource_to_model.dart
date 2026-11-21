@@ -20,12 +20,13 @@ extension ModelResource on Resource {
     return Session(id, completionUri: redirect is String ? Uri.parse(redirect) : null);
   }
 
-  Service toService() => Service(
+  Service toService({List<Operation> operations = const []}) => Service(
     id,
     vehicleId: one('vehicle')!.single.id,
     date: tryParseDate(attributes['date']) ?? (throw const FormatException('Invalid date')),
     odometer: attributes['odometer'] as int,
     details: attributes['details'] as String,
+    operations: operations,
   );
 
   Schedule toSchedule() => Schedule(

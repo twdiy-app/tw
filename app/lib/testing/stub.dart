@@ -167,6 +167,7 @@ class InMemoryScheduleRepo({Iterable<Schedule> initialSchedules = const []})
 
 class InMemoryServiceRepo({Iterable<Service> initialServices = const []}) implements ServiceRepo {
   final services = <String, Service>{for (final service in initialServices) service.id: service};
+  Map<String, Operation>? _operations;
   var listCalls = 0;
   var updateCalls = 0;
   var deleteCalls = 0;
@@ -188,7 +189,26 @@ class InMemoryServiceRepo({Iterable<Service> initialServices = const []}) implem
   Future<List<Service>> list(String vehicleId) async {
     listCalls++;
     await _listGate.wait();
-    return services.values.where((service) => service.vehicleId == vehicleId).toList();
+    final vehicleServices = services.values.where((service) => service.vehicleId == vehicleId);
+    final operations = _operations;
+    if (operations == null) return vehicleServices.toList();
+
+    final operationsByService = <String, List<Operation>>{};
+    for (final operation in operations.values) {
+      (operationsByService[operation.serviceId] ??= []).add(operation);
+    }
+    return vehicleServices.map((service) {
+      final operations = operationsByService[service.id] ?? const <Operation>[];
+      if (operations.isEmpty && service.operations.isEmpty) return service;
+      return Service(
+        service.id,
+        vehicleId: service.vehicleId,
+        date: service.date,
+        odometer: service.odometer,
+        details: service.details,
+        operations: List.unmodifiable(operations),
+      );
+    }).toList();
   }
 
   @override
@@ -238,6 +258,7 @@ class InMemoryServiceRepo({Iterable<Service> initialServices = const []}) implem
       date: date,
       odometer: odometer,
       details: details,
+      operations: original.operations,
     );
   }
 }
@@ -247,6 +268,10 @@ class InMemoryOperationRepo({
   InMemoryServiceRepo? serviceRepo,
   InMemoryScheduleRepo? scheduleRepo,
 }) implements OperationRepo {
+  this {
+    if (serviceRepo != null) serviceRepo._operations = operations;
+  }
+
   final _serviceRepo = serviceRepo ?? InMemoryServiceRepo();
   final _scheduleRepo = scheduleRepo ?? InMemoryScheduleRepo();
   final operations = <String, Operation>{

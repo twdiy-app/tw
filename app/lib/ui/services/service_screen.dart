@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app/ui/delete_and_refresh.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
@@ -107,13 +109,23 @@ class _ServiceScreenState extends State<ServiceScreen> {
     }
   }
 
-  Future<void> _openOperations(Service service) => Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      builder: (_) => OperationScreen(
-        vehicleService: VehicleService(vehicle: widget.vehicle, service: service),
+  Future<void> _openOperations(Service service) async {
+    var changed = false;
+    var returned = false;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => OperationScreen(
+          vehicleService: VehicleService(vehicle: widget.vehicle, service: service),
+          onOperationsChanged: () {
+            changed = true;
+            if (returned && mounted) unawaited(_model.load());
+          },
+        ),
       ),
-    ),
-  );
+    );
+    returned = true;
+    if (changed && mounted) await _model.load();
+  }
 
   Future<void> _deleteService(Service service) async {
     final confirmed = await _confirmServiceDeletion(service);

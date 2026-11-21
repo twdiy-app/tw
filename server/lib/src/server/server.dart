@@ -91,6 +91,7 @@ class Server(
         vehiclesDAOProvider,
         schedulesDAOProvider,
         servicesDAOProvider,
+        operationsDAOProvider,
         uriDesign.uri,
         now: _now,
       ),

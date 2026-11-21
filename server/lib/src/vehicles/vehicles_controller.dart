@@ -1,5 +1,6 @@
 import 'package:http_interop/http_interop.dart';
 import 'package:json_api/document.dart';
+import 'package:json_api/query.dart';
 import 'package:json_api/routing.dart';
 import 'package:json_api/server.dart';
 import 'package:server/src/auth/request_ext.dart';
@@ -7,6 +8,7 @@ import 'package:server/src/db/invalid_record.dart';
 import 'package:server/src/json_api/base_controller.dart';
 import 'package:server/src/schedules/schedule_resource.dart';
 import 'package:server/src/schedules/schedules_dao.dart';
+import 'package:server/src/services/operations_dao.dart';
 import 'package:server/src/services/service_resource.dart';
 import 'package:server/src/services/services_dao.dart';
 import 'package:server/src/validation/date.dart';
@@ -20,6 +22,7 @@ class VehiclesController(
   final VehiclesTDAOProvider _ownedVehicles,
   final SchedulesTDAOProvider _ownedSchedules,
   final ServicesTDAOProvider _ownedServices,
+  final OperationsDAOProvider _ownedOperations,
   final UriBuilder _uriFor, {
   final Now _now = DateTime.now,
 }) extends BaseController {
@@ -114,11 +117,26 @@ class VehiclesController(
   Future<Response> fetchRelated(Request request, RelatedTarget target) async {
     if (target.relationship != 'schedule' && target.relationship != 'service') return notFound();
 
+    final include = Include.fromUri(request.uri);
+    final emptyInclude = include.length == 1 && include.single.isEmpty;
+    if (include.isNotEmpty &&
+        (target.relationship != 'service' ||
+            (!emptyInclude && include.any((path) => path != 'operations')))) {
+      return badRequest();
+    }
+
     final vehicle = await _ownedVehicles(request.userId).fetchById(id: target.id);
     if (vehicle == null) return notFound();
 
     if (target.relationship == 'service') {
       final services = await _ownedServices(request.userId).fetchByVehicleId(vehicleId: target.id);
+      if (include.isNotEmpty) {
+        final operations = emptyInclude
+            ? null
+            : await _ownedOperations(request.userId)
+                  .fetchByServiceIds(services.map((service) => service.id).toList());
+        return ok(ServicesWithOperationsDocument(services, operations));
+      }
       return ok(OutboundDataDocument.collection(services.map(ServiceResource.new)));
     }
 

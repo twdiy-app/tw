@@ -30,6 +30,22 @@ void main() {
     expect(await client.listServices(vehicle.id), isEmpty);
   });
 
+  test('list services includes their operations when requested', () async {
+    final service = await createService();
+    final emptyService = await createService();
+    final operation = await client.createOperation(service.id, name: 'Oil change');
+
+    final services = await client.listServices(vehicle.id, includeOperations: true);
+    final operationsByService = {
+      for (final service in services) service.id: service.operations.map((it) => it.id).toList(),
+    };
+    expect(operationsByService, {
+      service.id: [operation.id],
+      emptyService.id: <String>[],
+    });
+    expect(services.singleWhere((it) => it.id == service.id).operations.single.name, 'Oil change');
+  });
+
   for (final unit in MileageUnit.values) {
     test('create and list an odometer-only entry in ${unit.name}', () async {
       final target = await client.createVehicle(

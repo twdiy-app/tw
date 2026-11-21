@@ -1,6 +1,7 @@
 import 'package:http_interop/http_interop.dart';
 import 'package:json_api/client.dart';
 import 'package:json_api/document.dart';
+import 'package:json_api/query.dart';
 import 'package:json_api/routing.dart';
 import 'package:shared/api.dart';
 
@@ -175,12 +176,31 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
 
   // Services
 
-  Future<List<Service>> listServices(String vehicleId) async =>
-      (await _jsonApi.fetchRelatedCollection(
-        ResourceType.vehicles,
-        vehicleId,
-        'service',
-      )).collection.map((it) => it.toService()).toList();
+  Future<List<Service>> listServices(String vehicleId, {bool includeOperations = false}) async {
+    final response = await _jsonApi.fetchRelatedCollection(
+      ResourceType.vehicles,
+      vehicleId,
+      'service',
+      query: [
+        if (includeOperations) Include(['operations']),
+      ],
+    );
+    final operationsById = {
+      for (final resource in response.included)
+        if (resource.type == ResourceType.operations) resource.id: resource.toOperation(),
+    };
+    return response.collection.map((resource) {
+      final operations = resource.many('operations') ?? const <Identifier>[];
+      return resource.toService(
+        operations: List.unmodifiable(
+          operations
+              .where((identifier) => identifier.type == ResourceType.operations)
+              .map((identifier) => operationsById[identifier.id])
+              .whereType<Operation>(),
+        ),
+      );
+    }).toList();
+  }
 
   Future<Service> createService(
     String vehicleId, {

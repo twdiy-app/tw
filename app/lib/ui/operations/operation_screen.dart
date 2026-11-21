@@ -8,13 +8,16 @@ import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/operations/operation_card.dart';
 import 'package:app/ui/operations/operation_delete_dialog.dart';
 import 'package:app/ui/operations/operation_form_screen.dart';
+import 'package:app/ui/operations/service_info_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
 
-class const OperationScreen({super.key, required final VehicleService vehicleService})
-    extends StatefulWidget {
+class const OperationScreen({
+  super.key,
+  required final VehicleService vehicleService,
+  final VoidCallback? onOperationsChanged,
+}) extends StatefulWidget {
   static const vehicleNameTextKey = ValueKey('operations-vehicle-name');
-  static const serviceDateTextKey = ValueKey('operations-service-date');
   static const loadingIndicatorKey = ValueKey('operations-loading-indicator');
   static const errorTextKey = ValueKey('operations-error-text');
   static const emptyTextKey = ValueKey('operations-empty-text');
@@ -48,7 +51,6 @@ class _OperationScreenState extends State<OperationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = MaterialLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -66,12 +68,10 @@ class _OperationScreenState extends State<OperationScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Text(
-                    '${localizations.formatShortDate(widget.vehicleService.service.date)} at ${localizations.formatDecimal(widget.vehicleService.service.odometer)} ${widget.vehicleService.vehicle.mileageUnit.name}',
-                    key: OperationScreen.serviceDateTextKey,
+                  ServiceInfoText(
+                    service: widget.vehicleService.service,
+                    mileageUnit: widget.vehicleService.vehicle.mileageUnit,
                     style: Theme.of(context).textTheme.bodyMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -137,9 +137,16 @@ class _OperationScreenState extends State<OperationScreen> {
         ) ??
         false;
     if (!confirmed || !mounted) return;
+    final onOperationsChanged = widget.onOperationsChanged;
     await deleteAndRefresh(
       context: context,
-      delete: () => _repo.delete(operation.id),
+      delete: () async {
+        try {
+          await _repo.delete(operation.id);
+        } finally {
+          onOperationsChanged?.call();
+        }
+      },
       refresh: _model.load,
       errorSnackBarKey: OperationScreen.deleteErrorSnackBarKey,
     );
@@ -148,8 +155,11 @@ class _OperationScreenState extends State<OperationScreen> {
   Future<void> _openOperationForm({Operation? operation}) async {
     final refresh = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) =>
-            OperationFormScreen(vehicleService: widget.vehicleService, operation: operation),
+        builder: (_) => OperationFormScreen(
+          vehicleService: widget.vehicleService,
+          operation: operation,
+          onSaved: widget.onOperationsChanged,
+        ),
       ),
     );
     if (refresh == true && mounted) await _model.load();

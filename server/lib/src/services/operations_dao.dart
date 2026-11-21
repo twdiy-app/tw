@@ -32,6 +32,19 @@ ORDER BY operation.created_at, operation.id
         return rows.map((row) => OperationRecord.fromMap(row.toColumnMap())).toList();
       });
 
+  Future<List<OperationRecord>> fetchByServiceIds(List<String> serviceIds) async {
+    if (serviceIds.isEmpty) return [];
+    final rows = await _database.execute(
+      Sql.named('''
+$_select
+WHERE operation.service_id = ANY(@service_ids:_uuid)
+ORDER BY operation.created_at, operation.id
+'''),
+      parameters: {'service_ids': serviceIds},
+    );
+    return rows.map((row) => OperationRecord.fromMap(row.toColumnMap())).toList();
+  }
+
   Future<OperationRecord?> fetchById(String id) =>
       _database.runTx((session) => _fetchById(session, id));
 

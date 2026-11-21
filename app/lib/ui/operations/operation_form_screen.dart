@@ -14,6 +14,7 @@ class const OperationFormScreen({
   super.key,
   required final VehicleService vehicleService,
   final Operation? operation,
+  final VoidCallback? onSaved,
 }) extends StatefulWidget {
   static const nameFieldKey = ValueKey('operation-name-field');
   static const detailsFieldKey = ValueKey('operation-details-field');
@@ -205,7 +206,11 @@ class _OperationFormScreenState extends State<OperationFormScreen> {
     if (!form.validate()) return;
     form.save();
     _nameFocus.unfocus();
-    final result = await _submission.submit(_persistOperation);
+    final onSaved = widget.onSaved;
+    final result = await _submission.submit(() async {
+      await _persistOperation();
+      onSaved?.call();
+    });
     if (!mounted) return;
     switch (result) {
       case SubmissionSuccess():

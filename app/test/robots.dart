@@ -17,6 +17,7 @@ import 'package:app/ui/operations/operation_screen.dart';
 import 'package:app/ui/operations/operation_card.dart';
 import 'package:app/ui/operations/operation_delete_dialog.dart';
 import 'package:app/ui/operations/operation_form_screen.dart';
+import 'package:app/ui/operations/service_info_text.dart';
 import 'package:app/ui/schedules/schedule_autocomplete_item.dart';
 import 'package:app/ui/schedules/schedule_summary.dart';
 
@@ -402,7 +403,7 @@ class OperationRobot(super.tester) extends TestRobot {
   Service get selectedService =>
       tester.widget<OperationScreen>(findOperationScreen).vehicleService.service;
   final findVehicleNameText = find.byKey(OperationScreen.vehicleNameTextKey);
-  final findServiceDateText = find.byKey(OperationScreen.serviceDateTextKey);
+  final findServiceDateText = find.byKey(ServiceInfoText.serviceInfoTextKey);
 
   Text get vehicleNameText => tester.widget<Text>(findVehicleNameText);
   Text get serviceDateText => tester.widget<Text>(findServiceDateText);

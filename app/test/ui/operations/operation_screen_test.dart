@@ -32,7 +32,7 @@ void main() {
         expect(operations.vehicleNameText.data, equals(vehicle.name));
         expect(
           operations.serviceDateText.data,
-          equals(localizations.formatShortDate(service.date)),
+          contains(localizations.formatShortDate(service.date)),
         );
         expect(
           tester.getTopLeft(operations.findServiceDateText).dy,

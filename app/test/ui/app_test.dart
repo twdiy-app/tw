@@ -84,7 +84,7 @@ void main() {
       );
       expect(
         operations.serviceDateText.data,
-        equals(localizations.formatShortDate(samples.fourRunnerTireService.date)),
+        contains(localizations.formatShortDate(samples.fourRunnerTireService.date)),
       );
       expect(operations.findOperationCard(samples.tireRotationOperation.id), findsOneWidget);
       expect(operations.findOperationCard(samples.oilChangeOperation.id), findsNothing);

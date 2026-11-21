@@ -11,7 +11,11 @@ import '../../robots.dart';
 void main() {
   group('ServiceScreen', () {
     testWidgets('shows only the selected vehicle services after loading', (tester) async {
-      final harness = Harness(vehicle: samples.santaFe, initialServices: samples.sampleServices);
+      final harness = Harness(
+        vehicle: samples.santaFe,
+        initialServices: samples.sampleServices,
+        initialOperations: samples.sampleOperations,
+      );
       final pending = harness.repo.pauseNextList();
       await harness.pumpScreen(tester);
 
@@ -24,7 +28,13 @@ void main() {
 
       expect(find.byKey(ServiceScreen.loadingIndicatorKey), findsNothing);
       expectServicesVisible(tester, [samples.santaFeOilService]);
-      expect(find.text('120,000 km'), findsOneWidget);
+      expect(find.textContaining(' at 120,000 km'), findsOneWidget);
+      expect(find.byType(Divider), findsOneWidget);
+      expect(find.text('•'), findsNWidgets(2));
+      expect(find.text(samples.oilChangeOperation.name), findsOneWidget);
+      expect(find.text(samples.brakeInspectionOperation.name), findsOneWidget);
+      expect(find.text(samples.tireRotationOperation.name), findsNothing);
+      expect(harness.operationRepo.listCalls, isZero);
       expect(find.byKey(ServiceScreen.serviceKey(samples.fourRunnerTireService.id)), findsNothing);
     });
 
@@ -37,6 +47,7 @@ void main() {
 
       expect(harness.repo.listCalls, equals(1));
       expectServicesVisible(tester, [samples.santaFeOilService]);
+      expect(find.byType(Divider), findsNothing);
     });
 
     testWidgets('shows an empty state when the vehicle has no services', (tester) async {
@@ -73,7 +84,7 @@ void main() {
 
       expect(find.byKey(ServiceScreen.errorTextKey), findsNothing);
       expectServicesVisible(tester, [samples.fourRunnerTireService]);
-      expect(find.text('45,000 mi'), findsOneWidget);
+      expect(find.textContaining(' at 45,000 mi'), findsOneWidget);
       expect(services.findServiceCard(samples.santaFeOilService.id), findsNothing);
       expect(harness.repo.listCalls, equals(2));
     });
@@ -171,7 +182,7 @@ void main() {
           );
           expect(
             operations.serviceDateText.data,
-            equals(localizations.formatShortDate(service.date)),
+            contains(localizations.formatShortDate(service.date)),
           );
           for (final operation in samples.sampleOperations) {
             expect(
@@ -271,7 +282,10 @@ void main() {
         expect(updated.details, equals('Updated inspection'));
         expectServicesVisible(tester, [samples.santaFeOilService, updated]);
         final updatedCard = services.findServiceCard(inspection.id);
-        expect(find.descendant(of: updatedCard, matching: find.text('123,456 km')), findsOneWidget);
+        expect(
+          find.descendant(of: updatedCard, matching: find.textContaining(' at 123,456 km')),
+          findsOneWidget,
+        );
         expect(
           find.descendant(of: updatedCard, matching: find.text(inspection.details)),
           findsNothing,
@@ -319,7 +333,7 @@ void main() {
         expect(harness.repo.listCalls, equals(2));
         expect(harness.repo.updateCalls, equals(2));
         expectServicesVisible(tester, [harness.repo.services[service.id]!]);
-        expect(find.text('45,000 mi'), findsOneWidget);
+        expect(find.textContaining(' at 45,000 mi'), findsOneWidget);
         expect(find.text('Updated tire service'), findsOneWidget);
       });
     });
@@ -513,7 +527,10 @@ void expectServicesVisible(WidgetTester tester, List<Service> services) {
     expect(card, findsOneWidget);
     final localizations = MaterialLocalizations.of(tester.element(card));
     expect(
-      find.descendant(of: card, matching: find.text(localizations.formatShortDate(service.date))),
+      find.descendant(
+        of: card,
+        matching: find.textContaining('${localizations.formatShortDate(service.date)} at '),
+      ),
       findsOneWidget,
     );
     if (service.details.isNotEmpty) {
@@ -525,10 +542,13 @@ void expectServicesVisible(WidgetTester tester, List<Service> services) {
 class Harness({
   required final Vehicle vehicle,
   Iterable<Service> initialServices = const [],
-  Iterable<Operation> initialOperations = const [],
+  final Iterable<Operation> _initialOperations = const [],
 }) {
   final repo = InMemoryServiceRepo(initialServices: initialServices);
-  final operationRepo = InMemoryOperationRepo(initialOperations: initialOperations);
+  late final operationRepo = InMemoryOperationRepo(
+    initialOperations: _initialOperations,
+    serviceRepo: repo,
+  );
 
   Future<void> pumpScreen(WidgetTester tester) => tester.pumpWidget(
     RepositoryProvider(
