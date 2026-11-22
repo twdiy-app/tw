@@ -16,10 +16,10 @@ Use this file as the implementation brief and progress tracker. Keep the current
 
 Use the statuses **pending**, **in progress**, **awaiting review**, **approved**, and **blocked**. Mark a verified slice **awaiting review** when you hand it back. Check its box and mark it **approved** only after explicit approval. If verification is blocked, record the reason and stop on that slice. Keep any changes to the plan visible in this file so another session can resume from it.
 
-**Current slice** — 2, pending.
+**Current slice** — 3, pending.
 
 - [x] 1. Vehicle create API (**approved**)
-- [ ] 2. Schedule create API
+- [x] 2. Schedule create API (**approved**)
 - [ ] 3. Service create API
 - [ ] 4. Operation create API
 - [ ] 5. Vehicle form IDs
@@ -45,13 +45,13 @@ Use the statuses **pending**, **in progress**, **awaiting review**, **approved**
 
 Add an optional `id` to `TwApiClient.createVehicle` in `shared/lib/src/api/client/tw_api_client.dart`. Use the authenticated client's `RoutingClient.create`, which builds a `Resource` and sends `data.id`, when an ID is supplied. Use `RoutingClient.createNew` when the server should assign the ID.
 
-On the server, preserve a supplied ID and generate a UUID v4 when the ID is omitted. Use `Uuid.isValidUUID` and check the version digit to validate explicit hyphenated UUID v4 IDs before PostgreSQL casts. Accept lowercase, uppercase, and mixed-case input and return the lowercase ID from PostgreSQL. Return `400` for invalid input and a generic `409` for a primary-key collision. Let the database arbitrate concurrent inserts and map only the relevant primary-key violation.
+On the server, preserve a supplied ID and generate a UUID v4 when the ID is omitted. Use `Uuid.isValidUUID` and check the version digit to validate explicit hyphenated UUID v4 IDs before PostgreSQL casts. Accept lowercase, uppercase, and mixed-case input and return the lowercase ID from PostgreSQL. Return `400` for invalid input. Let the database arbitrate concurrent inserts and return a generic `409` for uniqueness violations on the target table during creation.
 
 Verify an omitted ID, a persisted explicit ID in both cases, a malformed ID, and a duplicate ID with different casing. Include a cross-tenant duplicate and verify that the existing record remains inaccessible.
 
 ### 2. Add explicit IDs for schedule creation
 
-Reuse the vehicle slice's transport and validation. Validate relationship ID syntax before UUID casts using rules compatible with existing records. Preserve behavior for missing or foreign parents. Run the schedule use-case tests.
+Reuse the vehicle slice's transport and UUID v4 validation for both explicit schedule IDs and vehicle relationship IDs before PostgreSQL casts. Preserve `404` for valid v4 IDs that refer to missing or foreign parents. Run the schedule use-case tests.
 
 ### 3. Add explicit IDs for service creation
 
@@ -149,3 +149,40 @@ No slice verification blockers. No running app was connected for hot reload. Nex
 ### 2026-11-22 — Slice 1 approved
 
 The user approved slice 1 and authorized work on slice 2.
+
+### 2026-11-22 — Slice 2, awaiting review
+
+Slice 1 was committed as `3ba1435` (`Support client-generated vehicle IDs`) before work on slice 2. Schedule creation now uses `RoutingClient.create` for explicit IDs and `createNew` for server-assigned IDs. The server validates new IDs with the existing v4 check and parent IDs by UUID format so existing IDs can use any version. The insert returns the stored IDs, including PostgreSQL's lowercase representation. The controller returns `400` for malformed IDs, preserves `404` for missing or foreign parents, and maps only a `schedules_pkey` violation to a generic `409`.
+
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/schedules_test.dart --reporter expanded` — baseline passed 31 tests. The added tests initially failed to compile without the client parameter. All 35 passed after the client and server changes.
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/schedules_test.dart --reporter expanded --name 'persist an explicit schedule ID|reject malformed and non-v4|validate schedule parent UUID|duplicate schedule IDs'` — all four regression tests failed with the client change alone. The response echoed uppercase IDs, and malformed or duplicate inputs returned `500`.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test-server` — all 176 tests passed against PostgreSQL.
+- `make -k DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-app analyze-shared analyze-server test-shared` — app and server analysis passed and all 3 shared tests passed. Shared analysis reproduced the existing `unused_import` warning at `shared/lib/src/model/user.dart:1`.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed shared/lib/src/api/client/tw_api_client.dart server/lib/src/schedules/schedules_controller.dart server/lib/src/schedules/schedules_dao.dart server/test/usecases/schedules_test.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Next action is review of slice 2. Start slice 3 only after explicit approval.
+
+### 2026-11-22 — Slice 2 uniqueness handling follow-up, awaiting review
+
+The schedule and vehicle DAOs now map `UniqueViolationException` to `DuplicateId` based on the target table alone. Both controllers return the same generic `409`. The slice 1 brief records this rule for later create slices.
+
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/vehicles_test.dart test/usecases/schedules_test.dart --reporter expanded` — all 57 tests passed against PostgreSQL.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-server` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed server/lib/src/vehicles/vehicles_dao.dart server/lib/src/schedules/schedules_dao.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Next action is review of slice 2.
+
+### 2026-11-22 — Slice 2 relationship validation follow-up, awaiting review
+
+Schedule creation now uses `isUuidV4` for both explicit schedule IDs and vehicle relationship IDs. Malformed or non-v4 relationship IDs return `400`. Valid v4 IDs for missing or foreign parents still return `404`.
+
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/schedules_test.dart --reporter expanded --plain-name 'reject malformed and non-v4 vehicle relationship IDs'` — the regression test reproduced the previous `404` for a v7 parent ID.
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/schedules_test.dart --reporter expanded` — all 35 tests passed against PostgreSQL after the validation change.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-server` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed server/lib/src/schedules/schedules_controller.dart server/test/usecases/schedules_test.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Next action is review of slice 2.
+
+### 2026-11-22 — Slice 2 approved
+
+The user approved slice 2 and authorized work on slice 3.

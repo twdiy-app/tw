@@ -28,8 +28,7 @@ RETURNING id, name, owner_id, manufacture_date, mileage_unit
           'now': _now(),
         },
       );
-    } on UniqueViolationException catch (error) {
-      if (error.tableName != 'vehicles' || error.constraintName != 'vehicles_pkey') rethrow;
+    } on UniqueViolationException {
       throw DuplicateId();
     }
     return VehicleRecord.fromRow(rows.single);

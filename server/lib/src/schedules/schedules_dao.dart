@@ -1,5 +1,6 @@
 import 'package:postgres/postgres.dart';
 import 'package:server/src/db/database.dart';
+import 'package:server/src/db/duplicate_id.dart';
 import 'package:server/src/services/services_dao.dart';
 import 'package:shared/time.dart';
 
@@ -28,26 +29,31 @@ LEFT JOIN LATERAL (
     required String details,
     bool isArchived = false,
   }) async {
-    final schedule = ScheduleRecord(
-      id: id,
-      vehicleId: vehicleId,
-      name: name,
-      intervalDistance: intervalDistance,
-      intervalMonths: intervalMonths,
-      details: details,
-      isArchived: isArchived,
-    );
-    final rows = await _database.execute(
-      Sql.named('''
+    final Result rows;
+    try {
+      rows = await _database.execute(
+        Sql.named('''
 INSERT INTO schedules (id, vehicle_id, name, interval_distance, interval_months, details, is_archived, created_at, updated_at)
 SELECT @id:uuid, id, @name:text, @interval_distance:int4, @interval_months:int4, @details:text, @is_archived:boolean, @now:timestamp, @now:timestamp
 FROM vehicles
-WHERE id = @vehicle_id:uuid 
-RETURNING id
+WHERE id = @vehicle_id:uuid
+RETURNING id, vehicle_id, name, interval_distance, interval_months, details, is_archived
 '''),
-      parameters: {...schedule.toMap(), 'now': _now()},
-    );
-    return rows.isEmpty ? null : schedule;
+        parameters: {
+          'id': id,
+          'vehicle_id': vehicleId,
+          'name': name,
+          'interval_distance': intervalDistance,
+          'interval_months': intervalMonths,
+          'details': details,
+          'is_archived': isArchived,
+          'now': _now(),
+        },
+      );
+    } on UniqueViolationException {
+      throw DuplicateId();
+    }
+    return rows.isEmpty ? null : ScheduleRecord.fromMap(rows.single.toColumnMap());
   }
 
   Future<List<ScheduleRecord>> fetchByVehicleId({required String vehicleId}) async {

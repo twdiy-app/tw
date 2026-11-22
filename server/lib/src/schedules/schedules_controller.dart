@@ -3,9 +3,11 @@ import 'package:json_api/document.dart';
 import 'package:json_api/routing.dart';
 import 'package:json_api/server.dart';
 import 'package:server/src/auth/request_ext.dart';
+import 'package:server/src/db/duplicate_id.dart';
 import 'package:server/src/json_api/base_controller.dart';
 import 'package:server/src/schedules/schedule_resource.dart';
 import 'package:server/src/schedules/schedules_dao.dart';
+import 'package:server/src/validation/uuid.dart';
 import 'package:uuid/uuid.dart';
 
 class SchedulesController(final SchedulesTDAOProvider _ownedSchedules, final UriBuilder _uriFor)
@@ -24,6 +26,10 @@ class SchedulesController(final SchedulesTDAOProvider _ownedSchedules, final Uri
     CollectionTarget target,
     NewResource newResource,
   ) async {
+    final id = newResource.id;
+    if (id != null && !isUuidV4(id)) {
+      return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid ID')]));
+    }
     final resource = newResource.toResource(_uuid.v4);
     final attributes = {'details': '', 'is_archived': false, ...resource.attributes};
     if (!_isValid(attributes)) return badRequest();
@@ -31,15 +37,22 @@ class SchedulesController(final SchedulesTDAOProvider _ownedSchedules, final Uri
     if (vehicle == null || vehicle.isEmpty) {
       return badRequest();
     }
-    final schedule = await _ownedSchedules(request.userId).create(
-      id: resource.id,
-      vehicleId: vehicle.single.id,
-      name: attributes['name'] as String,
-      intervalDistance: attributes['interval_distance'] as int?,
-      intervalMonths: attributes['interval_months'] as int?,
-      details: attributes['details'] as String,
-      isArchived: attributes['is_archived'] as bool,
-    );
+    final vehicleId = vehicle.single.id;
+    if (!isUuidV4(vehicleId)) return badRequest();
+    final ScheduleRecord? schedule;
+    try {
+      schedule = await _ownedSchedules(request.userId).create(
+        id: resource.id,
+        vehicleId: vehicleId,
+        name: attributes['name'] as String,
+        intervalDistance: attributes['interval_distance'] as int?,
+        intervalMonths: attributes['interval_months'] as int?,
+        details: attributes['details'] as String,
+        isArchived: attributes['is_archived'] as bool,
+      );
+    } on DuplicateId {
+      return conflict();
+    }
     if (schedule == null) return notFound();
 
     return created(

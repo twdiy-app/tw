@@ -139,20 +139,36 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
 
   Future<Schedule> createSchedule(
     String vehicleId, {
+    String? id,
     required String name,
     int? intervalDistance,
     int? intervalMonths,
     String details = '',
   }) async {
+    final one = {'vehicle': Identifier(ResourceType.vehicles, vehicleId)};
+    final attributes = {
+      'name': name,
+      'interval_distance': intervalDistance,
+      'interval_months': intervalMonths,
+      'details': details,
+    };
+    if (id != null) {
+      final response = await _jsonApi.create(
+        ResourceType.schedules,
+        id,
+        one: one,
+        attributes: attributes,
+      );
+      final resource = response.resource;
+      if (resource == null) {
+        throw InvalidResponse('Missing created schedule');
+      }
+      return resource.toSchedule(servicesById: _servicesById(response.included));
+    }
     final response = await _jsonApi.createNew(
       ResourceType.schedules,
-      one: {'vehicle': Identifier(ResourceType.vehicles, vehicleId)},
-      attributes: {
-        'name': name,
-        'interval_distance': intervalDistance,
-        'interval_months': intervalMonths,
-        'details': details,
-      },
+      one: one,
+      attributes: attributes,
     );
     return response.resource.toSchedule(servicesById: _servicesById(response.included));
   }

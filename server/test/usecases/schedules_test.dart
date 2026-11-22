@@ -1,3 +1,4 @@
+import 'package:json_api/client.dart' show RequestFailure;
 import 'package:shared/api.dart';
 import 'package:test/test.dart';
 import 'package:uuid/uuid.dart';
@@ -24,6 +25,77 @@ void main() {
 
   test('a new vehicle has an empty schedule', () async {
     expect(await client.listSchedules(vehicle.id), isEmpty);
+  });
+
+  test('persist an explicit schedule ID and return it in lowercase', () async {
+    final id = 'a${const Uuid().v4().substring(1)}';
+    final created = await client.createSchedule(
+      vehicle.id.toUpperCase(),
+      id: id.toUpperCase(),
+      name: 'Oil',
+      intervalMonths: 6,
+      details: 'Replace the filter',
+    );
+
+    expect(created.id, id);
+    expect(created.vehicleId, vehicle.id);
+    expect(created.details, 'Replace the filter');
+    final listed = (await client.listSchedules(vehicle.id)).single;
+    expect(listed.id, id);
+    expect(listed.vehicleId, vehicle.id);
+    expect(listed.details, created.details);
+  });
+
+  test('reject malformed and non-v4 schedule IDs', () async {
+    for (final id in ['not-a-uuid', const Uuid().v7()]) {
+      await expectLater(
+        client.createSchedule(vehicle.id, id: id, name: 'Oil', intervalMonths: 6),
+        throwsStatusCode(400),
+      );
+    }
+    expect(await client.listSchedules(vehicle.id), isEmpty);
+  });
+
+  test('reject malformed and non-v4 vehicle relationship IDs', () async {
+    for (final vehicleId in ['not-a-uuid', const Uuid().v7()]) {
+      await expectLater(
+        client.createSchedule(vehicleId, name: 'Oil', intervalMonths: 6),
+        throwsStatusCode(400),
+      );
+    }
+    expect(await client.listSchedules(vehicle.id), isEmpty);
+  });
+
+  test('duplicate schedule IDs return a generic conflict for accessible parents', () async {
+    final other = await harness.login();
+    final otherVehicle = await other.createVehicle(
+      name: 'Corolla',
+      manufactureDate: DateTime(2020),
+    );
+    final id = const Uuid().v4();
+    await client.createSchedule(vehicle.id, id: id, name: 'Oil', intervalMonths: 6);
+
+    for (final (writer, parentId) in [(client, vehicle.id), (other, otherVehicle.id)]) {
+      await expectLater(
+        writer.createSchedule(parentId, id: id, name: 'Tires', intervalMonths: 12),
+        throwsA(
+          isA<RequestFailure>()
+              .having((failure) => failure.rawResponse.httpResponse.statusCode, 'status code', 409)
+              .having((failure) => failure.rawResponse.document, 'document', isNull),
+        ),
+      );
+    }
+    await expectLater(
+      other.createSchedule(vehicle.id, id: id, name: 'Tires', intervalMonths: 12),
+      throwsStatusCode(404),
+    );
+    await expectLater(
+      other.createSchedule(const Uuid().v4(), id: id, name: 'Tires', intervalMonths: 12),
+      throwsStatusCode(404),
+    );
+    await expectLater(other.listSchedules(vehicle.id), throwsStatusCode(404));
+    expect(await other.listSchedules(otherVehicle.id), isEmpty);
+    expect((await client.listSchedules(vehicle.id)).single.name, 'Oil');
   });
 
   test('schedules return their latest linked service', () async {
