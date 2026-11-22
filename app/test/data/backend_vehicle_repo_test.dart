@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:app/app/vehicle_repo.dart';
+import 'package:app/app/create_conflict.dart';
 import 'package:app/data/backend_vehicle_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -29,7 +29,7 @@ void main() {
 
       await expectLater(
         repo.create(id: id, name: 'Civic', manufactureDate: DateTime(2020), mileageUnit: .mi),
-        throwsA(status == 409 ? isA<VehicleCreateConflict>() : isA<RequestFailure>()),
+        throwsA(status == 409 ? isA<CreateConflict>() : isA<RequestFailure>()),
       );
     });
   }

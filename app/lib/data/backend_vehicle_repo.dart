@@ -1,6 +1,7 @@
 import 'package:json_api/client.dart' show RequestFailure;
 import 'package:shared/api.dart';
 import 'package:app/app/vehicle_repo.dart';
+import 'package:app/app/create_conflict.dart';
 
 class BackendVehicleRepo(final TwApiClient _client) implements VehicleRepo {
   @override
@@ -22,7 +23,7 @@ class BackendVehicleRepo(final TwApiClient _client) implements VehicleRepo {
       );
     } on RequestFailure catch (error) {
       if (error.rawResponse.httpResponse.statusCode != 409) rethrow;
-      throw const VehicleCreateConflict();
+      throw const CreateConflict();
     }
   }
 

@@ -123,7 +123,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   Future<void> _openScheduleForm({Schedule? schedule}) async {
     final refresh = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => ScheduleFormScreen(vehicle: widget.vehicle, schedule: schedule),
+        builder: (_) => ScheduleFormScreen(
+          vehicle: widget.vehicle,
+          schedule: schedule,
+          onCreateConflict: _model.load,
+        ),
       ),
     );
     if (refresh == true && mounted) await _model.load();

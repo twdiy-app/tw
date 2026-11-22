@@ -16,14 +16,14 @@ Use this file as the implementation brief and progress tracker. Keep the current
 
 Use the statuses **pending**, **in progress**, **awaiting review**, **approved**, and **blocked**. Mark a verified slice **awaiting review** when you hand it back. Check its box and mark it **approved** only after explicit approval. If verification is blocked, record the reason and stop on that slice. Keep any changes to the plan visible in this file so another session can resume from it.
 
-**Current slice** — 6, pending.
+**Current slice** — 7, pending.
 
 - [x] 1. Vehicle create API (**approved**)
 - [x] 2. Schedule create API (**approved**)
 - [x] 3. Service create API (**approved**)
 - [x] 4. Operation create API (**approved**)
 - [x] 5. Vehicle form IDs (**approved**)
-- [ ] 6. Schedule form IDs
+- [x] 6. Schedule form IDs (**approved**)
 - [ ] 7. Service form IDs
 - [ ] 8. Operation form IDs
 - [ ] 9. Vehicle store pilot with schedules
@@ -269,3 +269,29 @@ Migrated server user and session IDs, login nonces, request log IDs, and test fi
 - `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed server/lib/src/auth/sessions_dao.dart server/lib/src/server/server.dart server/lib/src/users/users_dao.dart server/test/usecases/{harness,operations_test,schedules_test,services_test,sessions_test,vehicles_test}.dart` and `git diff --check` — passed.
 
 No verification blockers. No running app was connected for hot reload. Slice 6 remains pending while the extraction is reviewed.
+
+### 2026-11-22 — Slice 6, awaiting review
+
+The shared ID refactor was committed as `9a1fdc0` (`Share UUID generation and validation across app and server`) before work on slice 6. The schedule form allocates a UUID v4 with `ResourceId` on the first valid create submission and reuses it on retry. Edits retain the existing ID. The backend adapter sends the draft ID with the vehicle relationship and maps HTTP `409` to a schedule creation conflict. The form stays open, retains its inputs, and asks the owning schedule list to refresh on conflict. Successful saves still return to the list.
+
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub test/ui/schedules test/ui/form/form_submission_controller_test.dart --reporter expanded` — all 43 baseline tests passed.
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub test/ui/schedules --reporter expanded` — the new regressions initially failed to compile without draft ID tracking in the schedule repo stub.
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub --reporter expanded` — all 217 app tests passed. Schedule coverage includes the submission guard, UUID reuse, edit identity, the lost-response conflict and refresh flow, and the adapter's request payload and HTTP `409` and `503` handling.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-app` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed app/lib/app/schedule_repo.dart app/lib/data/backend_schedule_repo.dart app/lib/testing/stub.dart app/lib/ui/schedules/{schedule_form_screen,schedule_screen}.dart app/test/data/backend_schedule_repo_test.dart app/test/ui/schedules/{schedule_form_screen_test,schedule_screen_test}.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Production API compatibility remains unverified. Release the app after the compatible schedule create API is available. Next action is review of slice 6. Start slice 7 only after explicit approval.
+
+### 2026-11-22 — Slice 6 shared create conflict follow-up, awaiting review
+
+Replaced the vehicle and schedule creation exceptions with the app-level `CreateConflict`. Both backend adapters map HTTP `409` to it. Each form retains its existing message and refreshes its own list.
+
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub --reporter expanded` — all 217 tests passed, including both adapter mappings and both lost-response widget flows.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-app` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed app/lib/app/{create_conflict,vehicle_repo,schedule_repo}.dart app/lib/data/backend_{vehicle,schedule}_repo.dart app/lib/testing/stub.dart app/lib/ui/garage/vehicle_form_screen.dart app/lib/ui/schedules/schedule_form_screen.dart app/test/data/backend_{vehicle,schedule}_repo_test.dart` and `git diff --check` — passed.
+
+No verification blockers. No running app was connected for hot reload. Next action is review of slice 6.
+
+### 2026-11-22 — Slice 6 approved
+
+The user approved slice 6 and authorized work on slice 7.

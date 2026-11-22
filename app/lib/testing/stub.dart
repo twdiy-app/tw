@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:shared/model.dart';
 import 'package:app/app/auth_service.dart';
+import 'package:app/app/create_conflict.dart';
 import 'package:app/app/vehicle_repo.dart';
 import 'package:app/app/schedule_repo.dart';
 import 'package:app/app/service_repo.dart';
@@ -46,7 +47,7 @@ class InMemoryVehicleRepo({Iterable<Vehicle> initialVehicles = const []}) implem
   }) async {
     createIds.add(id);
     await _createGate.wait();
-    if (vehicles.containsKey(id)) throw const VehicleCreateConflict();
+    if (vehicles.containsKey(id)) throw const CreateConflict();
     final v = Vehicle(id, name: name, manufactureDate: manufactureDate, mileageUnit: mileageUnit);
     vehicles[v.id] = v;
   }
@@ -90,12 +91,12 @@ class InMemoryScheduleRepo({Iterable<Schedule> initialSchedules = const []})
   final schedules = <String, Schedule>{
     for (final schedule in initialSchedules) schedule.id: schedule,
   };
+  final createIds = <String>[];
   var listCalls = 0;
   final _listGate = RequestGate();
   final _createGate = RequestGate();
   final _updateGate = RequestGate();
   final _deleteGate = RequestGate();
-  var _nextId = 0;
 
   Completer<void> pauseNextList() => _listGate.pause();
 
@@ -115,16 +116,15 @@ class InMemoryScheduleRepo({Iterable<Schedule> initialSchedules = const []})
   @override
   Future<void> create(
     String vehicleId, {
+    required String id,
     required String name,
     int? intervalDistance,
     int? intervalMonths,
     String details = '',
   }) async {
+    createIds.add(id);
     await _createGate.wait();
-    String id;
-    do {
-      id = 'schedule-${_nextId++}';
-    } while (schedules.containsKey(id));
+    if (schedules.containsKey(id)) throw const CreateConflict();
     schedules[id] = Schedule(
       id: id,
       vehicleId: vehicleId,

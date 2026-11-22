@@ -6,6 +6,7 @@ import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/schedules/schedule_screen.dart';
 import 'package:app/ui/schedules/schedule_delete_dialog.dart';
+import 'package:app/ui/schedules/schedule_form_screen.dart';
 
 import '../../robots.dart';
 
@@ -212,6 +213,53 @@ void main() {
       final created = harness.repo.schedules.values.singleWhere((s) => s.name == 'Inspection');
       expectSchedulesVisible([samples.oilChange, created]);
       expect(find.text(samples.tireRotation.name), findsNothing);
+    });
+
+    testWidgets('a conflict after a lost response keeps the draft and refreshes the list', (
+      tester,
+    ) async {
+      final harness = Harness(vehicle: samples.santaFe, initialSchedules: [samples.tireRotation]);
+      await harness.pumpLoadedScreen(tester);
+      await ScheduleRobot(tester).tapNewSchedule();
+      final form = ScheduleFormRobot(tester);
+      await form.fill(name: 'Inspection', distance: '', months: '6', details: 'Check brakes');
+      final pending = harness.repo.pauseNextCreate();
+      await form.saveForm();
+
+      final id = harness.repo.createIds.single;
+      final saved = Schedule(
+        id: id,
+        vehicleId: samples.santaFe.id,
+        name: 'Inspection',
+        intervalDistance: null,
+        intervalMonths: 6,
+        details: 'Check brakes',
+      );
+      harness.repo.schedules[id] = saved;
+      pending.completeError(Exception('Response lost'));
+      await tester.pumpAndSettle();
+      expect(harness.repo.listCalls, 1);
+
+      await form.saveForm(pump: .settle);
+
+      expect(findScheduleFormScreen, findsOneWidget);
+      expect(find.byKey(ScheduleFormScreen.errorSnackBarKey), findsOneWidget);
+      expect(
+        find.text('This schedule may already be saved. Go back to check the schedule list.'),
+        findsOneWidget,
+      );
+      expect(form.name, 'Inspection');
+      expect(form.intervalMonths, '6');
+      expect(form.details, 'Check brakes');
+      expect(form.saveButton.enabled, isTrue);
+      expect(harness.repo.createIds, [id, id]);
+      expect(harness.repo.listCalls, 2);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expectSchedulesVisible([saved]);
+      expect(find.text(samples.tireRotation.name), findsNothing);
+      expect(harness.repo.listCalls, 2);
     });
 
     testWidgets('Delete opens confirmation and Cancel preserves the list', (tester) async {

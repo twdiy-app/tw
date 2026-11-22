@@ -19,5 +19,3 @@ abstract interface class VehicleRepo {
 
   Future<void> delete(String id);
 }
-
-final class const VehicleCreateConflict() implements Exception;

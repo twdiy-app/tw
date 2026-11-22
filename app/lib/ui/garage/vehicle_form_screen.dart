@@ -4,6 +4,7 @@ import 'package:app/app/repository_provider.dart';
 import 'package:shared/model.dart';
 import 'package:shared/resource_id.dart';
 import 'package:app/app/vehicle_repo.dart';
+import 'package:app/app/create_conflict.dart';
 import 'package:app/ui/form/date_form_field.dart';
 import 'package:shared/time.dart';
 
@@ -122,7 +123,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     final result = await _submission.submit(() async {
       try {
         await _persistVehicle();
-      } on VehicleCreateConflict {
+      } on CreateConflict {
         hasConflict = true;
         rethrow;
       }
