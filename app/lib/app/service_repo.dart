@@ -5,6 +5,7 @@ abstract interface class ServiceRepo {
 
   Future<Service> create(
     String vehicleId, {
+    required String id,
     required DateTime date,
     required int odometer,
     String details = '',

@@ -156,7 +156,11 @@ class _GarageScreenState extends State<GarageScreen> {
   Future<void> _openServiceForm(Vehicle vehicle) async {
     final service = await Navigator.of(context).push<Service>(
       MaterialPageRoute(
-        builder: (_) => ServiceFormScreen(vehicle: vehicle, now: widget.now),
+        builder: (_) => ServiceFormScreen(
+          vehicle: vehicle,
+          now: widget.now,
+          onViewHistory: () => _openServices(vehicle),
+        ),
       ),
     );
     if (service == null || !mounted) return;

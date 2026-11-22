@@ -166,6 +166,7 @@ class InMemoryScheduleRepo({Iterable<Schedule> initialSchedules = const []})
 
 class InMemoryServiceRepo({Iterable<Service> initialServices = const []}) implements ServiceRepo {
   final services = <String, Service>{for (final service in initialServices) service.id: service};
+  final createIds = <String>[];
   Map<String, Operation>? _operations;
   var listCalls = 0;
   var updateCalls = 0;
@@ -174,7 +175,6 @@ class InMemoryServiceRepo({Iterable<Service> initialServices = const []}) implem
   final _createGate = RequestGate();
   final _updateGate = RequestGate();
   final _deleteGate = RequestGate();
-  var _nextId = 0;
 
   Completer<void> pauseNextList() => _listGate.pause();
 
@@ -220,15 +220,14 @@ class InMemoryServiceRepo({Iterable<Service> initialServices = const []}) implem
   @override
   Future<Service> create(
     String vehicleId, {
+    required String id,
     required DateTime date,
     required int odometer,
     String details = '',
   }) async {
+    createIds.add(id);
     await _createGate.wait();
-    String id;
-    do {
-      id = 'service-${_nextId++}';
-    } while (services.containsKey(id));
+    if (services.containsKey(id)) throw const CreateConflict();
     final service = Service(
       id,
       vehicleId: vehicleId,

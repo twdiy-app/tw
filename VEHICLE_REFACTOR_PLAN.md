@@ -16,7 +16,7 @@ Use this file as the implementation brief and progress tracker. Keep the current
 
 Use the statuses **pending**, **in progress**, **awaiting review**, **approved**, and **blocked**. Mark a verified slice **awaiting review** when you hand it back. Check its box and mark it **approved** only after explicit approval. If verification is blocked, record the reason and stop on that slice. Keep any changes to the plan visible in this file so another session can resume from it.
 
-**Current slice** — 7, pending.
+**Current slice** — 8, pending.
 
 - [x] 1. Vehicle create API (**approved**)
 - [x] 2. Schedule create API (**approved**)
@@ -24,7 +24,7 @@ Use the statuses **pending**, **in progress**, **awaiting review**, **approved**
 - [x] 4. Operation create API (**approved**)
 - [x] 5. Vehicle form IDs (**approved**)
 - [x] 6. Schedule form IDs (**approved**)
-- [ ] 7. Service form IDs
+- [x] 7. Service form IDs (**approved**)
 - [ ] 8. Operation form IDs
 - [ ] 9. Vehicle store pilot with schedules
 - [ ] 10. Service flow
@@ -295,3 +295,21 @@ No verification blockers. No running app was connected for hot reload. Next acti
 ### 2026-11-22 — Slice 6 approved
 
 The user approved slice 6 and authorized work on slice 7.
+
+### 2026-11-22 — Slice 7, awaiting review
+
+Slice 6 was committed as `1d176c0` (`Generate schedule IDs in the app form`) before work on slice 7. The service form assigns a UUID v4 on the first valid create submission and reuses it on retry. Editing preserves the existing ID. The backend adapter passes the draft ID with the vehicle relationship and maps HTTP `409` to the shared `CreateConflict`.
+
+A conflict keeps the form and its inputs open. When the form is opened from service history, the list reloads immediately. The Garage shortcut has no service list open, so its conflict message offers **View history**, which opens and loads the selected vehicle's history. Back returns to the draft. Successful saves from the Garage shortcut still open operations.
+
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub test/ui/services test/ui/garage/garage_screen_test.dart test/ui/form/form_submission_controller_test.dart --reporter expanded` — all 77 baseline tests passed.
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub test/ui/services test/ui/garage/garage_screen_test.dart --reporter expanded` — the new tests initially failed to compile without draft ID tracking in the service repo stub.
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub --reporter expanded` — all 221 app tests passed, including draft ID reuse, edit identity, both service conflict flows, preserved success navigation, and adapter handling of HTTP `409` and `503`.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-app` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed app/lib/app/service_repo.dart app/lib/data/backend_service_repo.dart app/lib/testing/stub.dart app/lib/ui/services/{service_form_screen,service_screen}.dart app/lib/ui/garage/garage_screen.dart app/test/data/backend_service_repo_test.dart app/test/ui/services/{service_form_screen_test,service_screen_test}.dart app/test/ui/garage/garage_screen_test.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Production API compatibility remains unverified. Release the app after the compatible service create API is available. Next action is review of slice 7. Start slice 8 only after explicit approval.
+
+### 2026-11-22 — Slice 7 approved
+
+The user approved slice 7 and authorized work on slice 8.

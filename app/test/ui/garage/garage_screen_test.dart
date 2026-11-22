@@ -393,6 +393,49 @@ void main() {
       });
     });
 
+    testWidgets('a service shortcut conflict can open fresh history without losing the draft', (
+      tester,
+    ) async {
+      final harness = Harness();
+      final vehicle = samples.fourRunner;
+      final form = ServiceFormRobot(tester);
+      await harness.pumpLoadedScreen(tester);
+      await GarageRobot(tester).tapVehicleNewService(vehicle.id);
+      await form.enterOdometer('42');
+      final pending = harness.serviceRepo.pauseNextCreate();
+      await form.saveForm();
+
+      final id = harness.serviceRepo.createIds.single;
+      harness.serviceRepo.services[id] = Service(
+        id,
+        vehicleId: vehicle.id,
+        date: harness.now(),
+        odometer: 42,
+        details: 'Saved service',
+      );
+      pending.completeError(Exception('Response lost'));
+      await tester.pumpAndSettle();
+      await form.saveForm(pump: .settle);
+
+      expect(findServiceFormScreen, findsOneWidget);
+      expect(findOperationScreen, findsNothing);
+      expect(harness.serviceRepo.createIds, [id, id]);
+      expect(harness.serviceRepo.listCalls, 0);
+
+      await tester.tap(find.text('View history'));
+      await tester.pumpAndSettle();
+
+      expect(findServiceScreen, findsOneWidget);
+      expect(ServiceRobot(tester).findServiceCard(id), findsOneWidget);
+      expect(harness.serviceRepo.listCalls, 1);
+      expect(harness.operationRepo.listCalls, 0);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(findServiceFormScreen, findsOneWidget);
+      expect(form.odometer, '42');
+    });
+
     group('Delete a Vehicle', () {
       testWidgets('cancelling deletion preserves the vehicle', (WidgetTester tester) async {
         final garage = GarageRobot(tester);

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:shared/model.dart';
+import 'package:shared/resource_id.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/services/service_form_screen.dart';
@@ -133,6 +134,8 @@ void main() {
       await form.saveForm(pump: .none);
       await form.saveForm();
 
+      final draftId = harness.repo.createIds.single;
+      expect(ResourceId.isValid(draftId), isTrue);
       expect(form.saveButton.enabled, isFalse);
       expect(form.odometerEnabled, isFalse);
       expect(form.detailsEnabled, isFalse);
@@ -162,6 +165,8 @@ void main() {
 
       expect(await harness.result, same(harness.repo.services.values.single));
       final created = harness.repo.services.values.single;
+      expect(harness.repo.createIds, [draftId, draftId]);
+      expect(created.id, draftId);
       expect(created.odometer, equals(42));
       expect(created.date, equals(selectedDate));
       expect(created.details, equals('Oil change'));
@@ -253,6 +258,7 @@ void main() {
       expect(result.vehicleId, equals(service.vehicleId));
       expect(findServiceFormScreen, findsNothing);
       expect(harness.repo.services, hasLength(2));
+      expect(harness.repo.createIds, isEmpty);
       final updated = harness.repo.services[service.id]!;
       expect(updated.id, equals(service.id));
       expect(updated.vehicleId, equals(service.vehicleId));

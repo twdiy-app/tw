@@ -152,7 +152,11 @@ class _ServiceScreenState extends State<ServiceScreen> {
   Future<void> _openServiceForm({Service? service}) async {
     final savedService = await Navigator.of(context).push<Service>(
       MaterialPageRoute(
-        builder: (_) => ServiceFormScreen(vehicle: widget.vehicle, service: service),
+        builder: (_) => ServiceFormScreen(
+          vehicle: widget.vehicle,
+          service: service,
+          onCreateConflict: _model.load,
+        ),
       ),
     );
     if (savedService != null && mounted) await _model.load();
