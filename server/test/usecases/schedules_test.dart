@@ -1,7 +1,7 @@
 import 'package:json_api/client.dart' show RequestFailure;
 import 'package:shared/api.dart';
+import 'package:shared/resource_id.dart';
 import 'package:test/test.dart';
-import 'package:uuid/uuid.dart';
 
 import 'harness.dart';
 
@@ -28,7 +28,7 @@ void main() {
   });
 
   test('persist an explicit schedule ID and return it in lowercase', () async {
-    final id = 'a${const Uuid().v4().substring(1)}';
+    final id = 'a${ResourceId.generate().substring(1)}';
     final created = await client.createSchedule(
       vehicle.id.toUpperCase(),
       id: id.toUpperCase(),
@@ -47,7 +47,7 @@ void main() {
   });
 
   test('reject malformed and non-v4 schedule IDs', () async {
-    for (final id in ['not-a-uuid', const Uuid().v7()]) {
+    for (final id in ['not-a-uuid', '12345678-abcd-7abc-8abc-1234567890ab']) {
       await expectLater(
         client.createSchedule(vehicle.id, id: id, name: 'Oil', intervalMonths: 6),
         throwsStatusCode(400),
@@ -57,7 +57,7 @@ void main() {
   });
 
   test('reject malformed and non-v4 vehicle relationship IDs', () async {
-    for (final vehicleId in ['not-a-uuid', const Uuid().v7()]) {
+    for (final vehicleId in ['not-a-uuid', '12345678-abcd-7abc-8abc-1234567890ab']) {
       await expectLater(
         client.createSchedule(vehicleId, name: 'Oil', intervalMonths: 6),
         throwsStatusCode(400),
@@ -72,7 +72,7 @@ void main() {
       name: 'Corolla',
       manufactureDate: DateTime(2020),
     );
-    final id = const Uuid().v4();
+    final id = ResourceId.generate();
     await client.createSchedule(vehicle.id, id: id, name: 'Oil', intervalMonths: 6);
 
     for (final (writer, parentId) in [(client, vehicle.id), (other, otherVehicle.id)]) {
@@ -90,7 +90,7 @@ void main() {
       throwsStatusCode(404),
     );
     await expectLater(
-      other.createSchedule(const Uuid().v4(), id: id, name: 'Tires', intervalMonths: 12),
+      other.createSchedule(ResourceId.generate(), id: id, name: 'Tires', intervalMonths: 12),
       throwsStatusCode(404),
     );
     await expectLater(other.listSchedules(vehicle.id), throwsStatusCode(404));
@@ -286,7 +286,7 @@ void main() {
       );
       await expectLater(
         unauthorized.updateSchedule(
-          const Uuid().v4(),
+          ResourceId.generate(),
           name: 'Oil',
           intervalDistance: 5000,
           intervalMonths: 6,
@@ -324,7 +324,7 @@ void main() {
   });
 
   test('missing vehicles and schedule items return not found', () async {
-    final missingId = const Uuid().v4();
+    final missingId = ResourceId.generate();
     await expectLater(client.listSchedules(missingId), throwsStatusCode(404));
     await expectLater(
       client.createSchedule(missingId, name: 'Oil', intervalDistance: 5000, intervalMonths: 6),

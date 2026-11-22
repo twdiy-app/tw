@@ -1,6 +1,6 @@
 import 'package:http_interop/http_interop.dart';
+import 'package:shared/resource_id.dart';
 import 'package:test/test.dart';
-import 'package:uuid/uuid.dart';
 
 import 'harness.dart';
 
@@ -73,7 +73,7 @@ void main() {
   });
 
   test('signing in links the session to the user without exposing tokens', () async {
-    final email = '${const Uuid().v4()}@example.com';
+    final email = '${ResourceId.generate()}@example.com';
     final client = await harness.login(email: email, name: 'Test User');
     final completed = await client.fetchCurrentSession();
     final sessions = await client.listSessions();

@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:app/ui/form/form_submission_controller.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:shared/model.dart';
+import 'package:shared/resource_id.dart';
 import 'package:app/app/vehicle_repo.dart';
 import 'package:app/ui/form/date_form_field.dart';
 import 'package:shared/time.dart';
-import 'package:uuid/uuid.dart';
 
 class const VehicleFormScreen({
   super.key,
@@ -29,7 +29,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   DateTime? _manufactureDate;
   String _name = '';
   final _submission = FormSubmissionController();
-  late final _draftId = const Uuid().v4();
+  late final _draftId = ResourceId.generate();
 
   bool get _isEditing => widget.vehicle != null;
 

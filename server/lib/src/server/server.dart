@@ -32,8 +32,8 @@ import 'package:server/src/users/users_dao.dart';
 import 'package:server/src/vehicles/vehicles_controller.dart';
 import 'package:server/src/vehicles/vehicles_dao.dart';
 import 'package:shared/api.dart';
+import 'package:shared/resource_id.dart';
 import 'package:shared/time.dart';
-import 'package:uuid/uuid.dart';
 
 class Server(
   final ServerConfig _config, {
@@ -53,7 +53,7 @@ class Server(
       redirectUri: _config.baseUri.replace(path: _googleOAuthCallbackPath).toString(),
     ),
   });
-  late final _handler = newLoggingMiddleware(_log, () => const Uuid().v4().split('-').last)(
+  late final _handler = newLoggingMiddleware(_log, () => ResourceId.generate().split('-').last)(
     routingHandler(_routes, _catchAll),
   );
   var _isReady = false;

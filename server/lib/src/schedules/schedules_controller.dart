@@ -7,13 +7,10 @@ import 'package:server/src/db/duplicate_id.dart';
 import 'package:server/src/json_api/base_controller.dart';
 import 'package:server/src/schedules/schedule_resource.dart';
 import 'package:server/src/schedules/schedules_dao.dart';
-import 'package:server/src/validation/uuid.dart';
-import 'package:uuid/uuid.dart';
+import 'package:shared/resource_id.dart';
 
 class SchedulesController(final SchedulesTDAOProvider _ownedSchedules, final UriBuilder _uriFor)
     extends BaseController {
-  static const _uuid = Uuid();
-
   @override
   Future<Response> fetchCollection(Request request, CollectionTarget target) async {
     final all = await _ownedSchedules(request.userId).fetchAll();
@@ -27,10 +24,10 @@ class SchedulesController(final SchedulesTDAOProvider _ownedSchedules, final Uri
     NewResource newResource,
   ) async {
     final id = newResource.id;
-    if (id != null && !isUuidV4(id)) {
+    if (id != null && !ResourceId.isValid(id)) {
       return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid ID')]));
     }
-    final resource = newResource.toResource(_uuid.v4);
+    final resource = newResource.toResource(ResourceId.generate);
     final attributes = {'details': '', 'is_archived': false, ...resource.attributes};
     if (!_isValid(attributes)) return badRequest();
     final vehicle = resource.one('vehicle');
@@ -38,7 +35,7 @@ class SchedulesController(final SchedulesTDAOProvider _ownedSchedules, final Uri
       return badRequest();
     }
     final vehicleId = vehicle.single.id;
-    if (!isUuidV4(vehicleId)) return badRequest();
+    if (!ResourceId.isValid(vehicleId)) return badRequest();
     final ScheduleRecord? schedule;
     try {
       schedule = await _ownedSchedules(request.userId).create(

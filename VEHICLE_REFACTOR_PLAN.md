@@ -38,6 +38,7 @@ Use the statuses **pending**, **in progress**, **awaiting review**, **approved**
 - Keep the existing CRUD resources and database tables. Preserve tenant isolation, parent checks, same-vehicle constraints, archive rules, service date and odometer validation, and deletion behavior.
 - PostgreSQL already derives `last_service` from linked operations. Preserve its ranking exactly (`date DESC, odometer DESC, created_at DESC, id DESC`). Keep that read available without requiring the app to load full service history.
 - Start with server-confirmed writes and store-owned refetches. Defer denormalization, optimistic writes, automatic replay, and transactional multi-record creation.
+- Use `ResourceId` from the shared package to generate and validate vehicle, schedule, service, and operation IDs.
 
 ## Slices in order
 
@@ -244,3 +245,27 @@ No slice verification blockers. No running app was connected for hot reload. Pro
 ### 2026-11-22 — Slice 5 approved
 
 The user approved slice 5 and requested a commit. Slice 6 is pending further instructions.
+
+### 2026-11-22 — Shared resource ID follow-up
+
+Extracted UUID v4 generation and validation into `ResourceId` in `shared/lib/resource_id.dart`. The vehicle form uses it for draft IDs. The four server create controllers use it for server-assigned IDs and for validating explicit IDs and relationships. The app now gets UUID support through the shared package. Slice 6 remains pending.
+
+- From `shared`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/resource_id_test.dart --reporter expanded` — the new tests initially failed to compile before the shared class was added.
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter pub get --offline` — resolved UUID 4.6.0 through the shared package.
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub --reporter expanded` — all 214 app tests passed.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test-server` — all 183 server tests passed against PostgreSQL.
+- `make -k DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-app analyze-shared analyze-server test-shared` — app and server analysis passed and all 6 shared tests passed. Shared analysis still reports the existing unused import in `shared/lib/src/model/user.dart:1`.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed shared/lib/resource_id.dart shared/test/resource_id_test.dart app/lib/ui/garage/vehicle_form_screen.dart app/test/ui/garage/vehicle_form_screen_test.dart server/lib/src/schedules/schedules_controller.dart server/lib/src/services/{operations,services}_controller.dart server/lib/src/vehicles/vehicles_controller.dart` and `git diff --check` — passed.
+
+No verification blockers. No running app was connected for hot reload. Next action is review of the extraction.
+
+### 2026-11-22 — Server UUID dependency follow-up
+
+Migrated server user and session IDs, login nonces, request log IDs, and test fixtures to `ResourceId`. Tests use a fixed v7 fixture to exercise v4 rejection. Removed the server's direct UUID dependency, leaving the shared package as its owner.
+
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart pub get --offline` — UUID 4.6.0 resolved transitively through the shared package.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test-server` — all 183 tests passed against PostgreSQL.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-server` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed server/lib/src/auth/sessions_dao.dart server/lib/src/server/server.dart server/lib/src/users/users_dao.dart server/test/usecases/{harness,operations_test,schedules_test,services_test,sessions_test,vehicles_test}.dart` and `git diff --check` — passed.
+
+No verification blockers. No running app was connected for hot reload. Slice 6 remains pending while the extraction is reviewed.

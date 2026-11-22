@@ -8,14 +8,11 @@ import 'package:server/src/db/invalid_record.dart';
 import 'package:server/src/json_api/base_controller.dart';
 import 'package:server/src/services/operation_resource.dart';
 import 'package:server/src/services/operations_dao.dart';
-import 'package:server/src/validation/uuid.dart';
 import 'package:shared/api.dart';
-import 'package:uuid/uuid.dart';
+import 'package:shared/resource_id.dart';
 
 class OperationsController(final OperationsDAOProvider _ownedOperations, final UriBuilder _uriFor)
     extends BaseController {
-  static const _uuid = Uuid();
-
   @override
   Future<Response> createResource(
     Request request,
@@ -23,10 +20,10 @@ class OperationsController(final OperationsDAOProvider _ownedOperations, final U
     NewResource newResource,
   ) async {
     final id = newResource.id;
-    if (id != null && !isUuidV4(id)) {
+    if (id != null && !ResourceId.isValid(id)) {
       return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid ID')]));
     }
-    final resource = newResource.toResource(_uuid.v4);
+    final resource = newResource.toResource(ResourceId.generate);
     final service = resource.one('service');
     if (service == null || service.isEmpty || service.single.type != ResourceType.services) {
       return badRequest();
@@ -38,7 +35,7 @@ class OperationsController(final OperationsDAOProvider _ownedOperations, final U
     }
     final serviceId = service.single.id;
     final scheduleId = schedule?.singleOrNull?.id;
-    if (!isUuidV4(serviceId) || scheduleId != null && !isUuidV4(scheduleId)) {
+    if (!ResourceId.isValid(serviceId) || scheduleId != null && !ResourceId.isValid(scheduleId)) {
       return badRequest();
     }
     final attributes = resource.attributes;

@@ -1,8 +1,8 @@
 import 'package:shared/api.dart';
 import 'package:json_api/client.dart' show RequestFailure;
+import 'package:shared/resource_id.dart';
 import 'package:shared/time.dart';
 import 'package:test/test.dart';
-import 'package:uuid/uuid.dart';
 
 import 'harness.dart';
 
@@ -46,12 +46,11 @@ void main() {
   });
 
   test('create and list the complete flow with explicit IDs', () async {
-    const uuid = Uuid();
-    final vehicleId = uuid.v4();
-    final scheduleId = uuid.v4();
-    final serviceId = uuid.v4();
-    final linkedId = 'a${uuid.v4().substring(1)}';
-    final customId = uuid.v4();
+    final vehicleId = ResourceId.generate();
+    final scheduleId = ResourceId.generate();
+    final serviceId = ResourceId.generate();
+    final linkedId = 'a${ResourceId.generate().substring(1)}';
+    final customId = ResourceId.generate();
     final createdVehicle = await client.createVehicle(
       id: vehicleId,
       name: 'Corolla',
@@ -110,7 +109,7 @@ void main() {
   });
 
   test('reject malformed and non-v4 operation and relationship IDs', () async {
-    for (final id in ['not-a-uuid', const Uuid().v7()]) {
+    for (final id in ['not-a-uuid', '12345678-abcd-7abc-8abc-1234567890ab']) {
       await expectLater(
         client.createOperation(service.id, id: id, name: 'Wash car'),
         throwsStatusCode(400),
@@ -132,7 +131,7 @@ void main() {
       date: service.date,
       odometer: service.odometer,
     );
-    final id = const Uuid().v4();
+    final id = ResourceId.generate();
     await client.createOperation(service.id, id: id, scheduleId: schedule.id);
 
     for (final (writer, serviceId, scheduleId) in [
@@ -360,7 +359,7 @@ void main() {
   test('each schedule item can be selected only once per service', () async {
     final created = await client.createOperation(service.id, scheduleId: schedule.id);
     await expectLater(
-      client.createOperation(service.id, id: const Uuid().v4(), scheduleId: schedule.id),
+      client.createOperation(service.id, id: ResourceId.generate(), scheduleId: schedule.id),
       throwsStatusCode(400),
     );
     expect((await client.listOperations(service.id)).single.id, created.id);
@@ -485,7 +484,7 @@ void main() {
     test('operation CRUD requires ${isPending ? 'completed sign-in' : 'authentication'}', () async {
       final unauthorized = harness.newClient();
       if (isPending) await unauthorized.createSession();
-      final id = const Uuid().v4();
+      final id = ResourceId.generate();
       await expectLater(unauthorized.listOperations(service.id), throwsStatusCode(401));
       await expectLater(
         unauthorized.createOperation(service.id, name: 'Wash car'),
@@ -526,7 +525,7 @@ void main() {
   });
 
   test('missing services and operations return not found', () async {
-    final id = const Uuid().v4();
+    final id = ResourceId.generate();
     await expectLater(client.listOperations(id), throwsStatusCode(404));
     await expectLater(client.createOperation(id, name: 'Wash car'), throwsStatusCode(404));
     await expectLater(client.updateOperation(id, name: 'Wash car'), throwsStatusCode(404));
@@ -538,7 +537,7 @@ void main() {
       final existing = isEditing
           ? await client.createOperation(service.id, name: 'Wash car')
           : null;
-      final missingId = const Uuid().v4();
+      final missingId = ResourceId.generate();
       await expectLater(
         existing == null
             ? client.createOperation(service.id, scheduleId: missingId)

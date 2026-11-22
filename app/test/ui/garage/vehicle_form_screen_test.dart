@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:shared/model.dart';
+import 'package:shared/resource_id.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/garage/vehicle_form_screen.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../robots.dart';
 
@@ -127,8 +127,7 @@ void main() {
         await form.saveForm();
 
         final draftId = harness.repo.createIds.single;
-        expect(Uuid.isValidUUID(fromString: draftId), isTrue);
-        expect(draftId[14], '4');
+        expect(ResourceId.isValid(draftId), isTrue);
         expect(form.nameError, isNull);
         expect(form.dateError, isNull);
         expect(form.saveButton.enabled, isFalse);

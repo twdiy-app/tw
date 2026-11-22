@@ -1,13 +1,15 @@
 import 'package:postgres/postgres.dart';
 import 'package:server/src/db/database.dart';
+import 'package:shared/resource_id.dart';
 import 'package:shared/time.dart';
-import 'package:uuid/uuid.dart';
 
 class SessionsDAO(final Database database, {final Now _now = DateTime.now}) {
-  static const _uuid = Uuid();
-
   Future<SessionRecord> create({required String tokenHash}) async {
-    final session = SessionRecord(id: _uuid.v4(), nonce: _uuid.v4(), tokenHash: tokenHash);
+    final session = SessionRecord(
+      id: ResourceId.generate(),
+      nonce: ResourceId.generate(),
+      tokenHash: tokenHash,
+    );
     await database.execute(
       Sql.named('''
 INSERT INTO sessions (id, token_hash, nonce, user_id, created_at, updated_at)

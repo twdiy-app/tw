@@ -1,7 +1,7 @@
 import 'package:json_api/client.dart' show RequestFailure;
 import 'package:shared/api.dart';
+import 'package:shared/resource_id.dart';
 import 'package:test/test.dart';
-import 'package:uuid/uuid.dart';
 
 import 'harness.dart';
 
@@ -42,7 +42,7 @@ void main() {
         manufactureDate: manufactured,
         mileageUnit: unit,
       );
-      expect(Uuid.isValidUUID(fromString: created.id), isTrue);
+      expect(ResourceId.isValid(created.id), isTrue);
       expect(created.name, 'Civic');
       expect(created.manufactureDate, manufactured);
       expect(created.mileageUnit, unit);
@@ -63,7 +63,7 @@ void main() {
 
   test('persist an explicit vehicle ID', () async {
     final client = await harness.login();
-    final id = const Uuid().v4();
+    final id = ResourceId.generate();
     final created = await client.createVehicle(
       id: id,
       name: 'Civic',
@@ -77,7 +77,7 @@ void main() {
 
   test('persist an uppercase vehicle ID in the database output format', () async {
     final client = await harness.login();
-    final id = 'a${const Uuid().v4().substring(1)}';
+    final id = 'a${ResourceId.generate().substring(1)}';
     final created = await client.createVehicle(
       id: id.toUpperCase(),
       name: 'Civic',
@@ -111,7 +111,7 @@ void main() {
   test('return a generic conflict for duplicate IDs within and across tenants', () async {
     final owner = await harness.login();
     final other = await harness.login();
-    final id = 'a${const Uuid().v4().substring(1)}';
+    final id = 'a${ResourceId.generate().substring(1)}';
     await owner.createVehicle(id: id, name: 'Civic', manufactureDate: manufactured);
 
     for (final client in [owner, other]) {
@@ -136,7 +136,7 @@ void main() {
     addTearDown(otherHarness.stopServer);
     await otherHarness.startServer();
     final other = await otherHarness.login(email: (await client.fetchCurrentUser())!.email);
-    final id = const Uuid().v4();
+    final id = ResourceId.generate();
 
     final results = await Future.wait([
       for (final writer in [client, other])
@@ -242,7 +242,7 @@ void main() {
 
   test('missing vehicles return not found', () async {
     final client = await harness.login();
-    final id = const Uuid().v4();
+    final id = ResourceId.generate();
     await expectLater(client.fetchVehicle(id), throwsStatusCode(404));
     await expectLater(
       client.updateVehicle(id, name: 'Civic', manufactureDate: manufactured),

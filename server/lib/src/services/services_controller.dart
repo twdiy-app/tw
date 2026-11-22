@@ -11,9 +11,8 @@ import 'package:server/src/services/operations_dao.dart';
 import 'package:server/src/services/operation_resource.dart';
 import 'package:server/src/services/services_dao.dart';
 import 'package:server/src/validation/date.dart';
-import 'package:server/src/validation/uuid.dart';
+import 'package:shared/resource_id.dart';
 import 'package:shared/time.dart';
-import 'package:uuid/uuid.dart';
 
 class ServicesController(
   final ServicesTDAOProvider _ownedServices,
@@ -21,8 +20,6 @@ class ServicesController(
   final UriBuilder _uriFor, {
   final Now _now = DateTime.now,
 }) extends BaseController {
-  static const _uuid = Uuid();
-
   @override
   Future<Response> createResource(
     Request request,
@@ -30,16 +27,16 @@ class ServicesController(
     NewResource newResource,
   ) async {
     final id = newResource.id;
-    if (id != null && !isUuidV4(id)) {
+    if (id != null && !ResourceId.isValid(id)) {
       return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid ID')]));
     }
-    final resource = newResource.toResource(_uuid.v4);
+    final resource = newResource.toResource(ResourceId.generate);
     final input = _parseInput(resource.attributes);
     if (input == null) return badRequest();
     final vehicle = resource.one('vehicle');
     if (vehicle == null || vehicle.isEmpty) return badRequest();
     final vehicleId = vehicle.single.id;
-    if (!isUuidV4(vehicleId)) return badRequest();
+    if (!ResourceId.isValid(vehicleId)) return badRequest();
     final ServiceRecord? service;
     try {
       service = await _ownedServices(request.userId).create(

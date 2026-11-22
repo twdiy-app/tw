@@ -1,8 +1,8 @@
 import 'package:shared/api.dart';
+import 'package:shared/resource_id.dart';
 import 'package:shared/time.dart';
 import 'package:json_api/client.dart' show RequestFailure;
 import 'package:test/test.dart';
-import 'package:uuid/uuid.dart';
 
 import 'harness.dart';
 
@@ -31,7 +31,7 @@ void main() {
   });
 
   test('persist an explicit service ID and return it in lowercase', () async {
-    final id = 'a${const Uuid().v4().substring(1)}';
+    final id = 'a${ResourceId.generate().substring(1)}';
     final created = await client.createService(
       vehicle.id.toUpperCase(),
       id: id.toUpperCase(),
@@ -51,7 +51,7 @@ void main() {
   });
 
   test('reject malformed and non-v4 service and vehicle IDs', () async {
-    for (final id in ['not-a-uuid', const Uuid().v7()]) {
+    for (final id in ['not-a-uuid', '12345678-abcd-7abc-8abc-1234567890ab']) {
       await expectLater(
         client.createService(vehicle.id, id: id, date: serviceDate, odometer: 150),
         throwsStatusCode(400),
@@ -66,7 +66,7 @@ void main() {
 
   test('explicit IDs preserve service date and odometer validation', () async {
     final existing = await createService();
-    final id = const Uuid().v4();
+    final id = ResourceId.generate();
     await expectLater(
       client.createService(vehicle.id, id: id, date: DateTime(2019), odometer: 100),
       throwsStatusCode(400),
@@ -81,7 +81,7 @@ void main() {
   test('duplicate service IDs return a generic conflict for accessible parents', () async {
     final other = await harness.login();
     final otherVehicle = await other.createVehicle(name: 'Corolla', manufactureDate: manufactured);
-    final id = const Uuid().v4();
+    final id = ResourceId.generate();
     await client.createService(vehicle.id, id: id, date: serviceDate, odometer: 150);
 
     for (final (writer, parentId) in [(client, vehicle.id), (other, otherVehicle.id)]) {
@@ -94,7 +94,7 @@ void main() {
         ),
       );
     }
-    for (final parentId in [vehicle.id, const Uuid().v4()]) {
+    for (final parentId in [vehicle.id, ResourceId.generate()]) {
       await expectLater(
         other.createService(parentId, id: id, date: serviceDate, odometer: 200),
         throwsStatusCode(404),
@@ -274,7 +274,7 @@ void main() {
   });
 
   test('missing vehicles and services return not found', () async {
-    final missing = const Uuid().v4();
+    final missing = ResourceId.generate();
     await expectLater(client.listServices(missing), throwsStatusCode(404));
     await expectLater(
       client.createService(missing, date: serviceDate, odometer: 150),
