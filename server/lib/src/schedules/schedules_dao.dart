@@ -1,8 +1,24 @@
 import 'package:postgres/postgres.dart';
 import 'package:server/src/db/database.dart';
+import 'package:server/src/services/services_dao.dart';
 import 'package:shared/time.dart';
 
 class SchedulesDAO(final Database _database, {final Now _now = DateTime.now}) {
+  static String _selectWithLastService(String source) =>
+      '''
+SELECT schedule.*, last_service.id AS last_service_id, last_service.date AS last_service_date,
+       last_service.odometer AS last_service_odometer, last_service.details AS last_service_details
+FROM $source AS schedule
+LEFT JOIN LATERAL (
+    SELECT service.id, service.date, service.odometer, service.details
+    FROM service_operations AS operation
+    JOIN services AS service ON service.id = operation.service_id
+    WHERE operation.schedule_id = schedule.id
+    ORDER BY service.date DESC, service.odometer DESC, service.created_at DESC, service.id DESC
+    LIMIT 1
+) AS last_service ON TRUE
+''';
+
   Future<ScheduleRecord?> create({
     required String id,
     required String vehicleId,
@@ -23,8 +39,8 @@ class SchedulesDAO(final Database _database, {final Now _now = DateTime.now}) {
     );
     final rows = await _database.execute(
       Sql.named('''
-INSERT INTO schedules (id, owner_id, vehicle_id, name, interval_distance, interval_months, details, is_archived, created_at, updated_at)
-SELECT @id:uuid, owner_id, id, @name:text, @interval_distance:int4, @interval_months:int4, @details:text, @is_archived:boolean, @now:timestamp, @now:timestamp
+INSERT INTO schedules (id, vehicle_id, name, interval_distance, interval_months, details, is_archived, created_at, updated_at)
+SELECT @id:uuid, id, @name:text, @interval_distance:int4, @interval_months:int4, @details:text, @is_archived:boolean, @now:timestamp, @now:timestamp
 FROM vehicles
 WHERE id = @vehicle_id:uuid 
 RETURNING id
@@ -37,10 +53,9 @@ RETURNING id
   Future<List<ScheduleRecord>> fetchByVehicleId({required String vehicleId}) async {
     final rows = await _database.execute(
       Sql.named('''
-SELECT *
-FROM schedules
-WHERE vehicle_id = @vehicle_id:uuid
-ORDER BY created_at
+${_selectWithLastService('schedules')}
+WHERE schedule.vehicle_id = @vehicle_id:uuid
+ORDER BY schedule.created_at
 '''),
       parameters: {'vehicle_id': vehicleId},
     );
@@ -50,9 +65,8 @@ ORDER BY created_at
   Future<ScheduleRecord?> fetchById({required String id}) async {
     final rows = await _database.execute(
       Sql.named('''
-SELECT *
-FROM schedules
-WHERE id = @id:uuid
+${_selectWithLastService('schedules')}
+WHERE schedule.id = @id:uuid
 '''),
       parameters: {'id': id},
     );
@@ -62,9 +76,8 @@ WHERE id = @id:uuid
   Future<List<ScheduleRecord>> fetchAll() async {
     final rows = await _database.execute(
       Sql.named('''
-SELECT *
-FROM schedules
-ORDER BY created_at
+${_selectWithLastService('schedules')}
+ORDER BY schedule.created_at
 '''),
     );
     return rows.map((row) => ScheduleRecord.fromMap(row.toColumnMap())).toList();
@@ -80,15 +93,18 @@ ORDER BY created_at
   }) async {
     final rows = await _database.execute(
       Sql.named('''
-UPDATE schedules
-SET name = @name:text,
-    interval_distance = @interval_distance:int4,
-    interval_months = @interval_months:int4,
-    details = @details:text,
-    is_archived = @is_archived:boolean,
-    updated_at = @now:timestamp
-WHERE id = @id:uuid
-RETURNING *
+WITH updated_schedule AS (
+    UPDATE schedules
+    SET name = @name:text,
+        interval_distance = @interval_distance:int4,
+        interval_months = @interval_months:int4,
+        details = @details:text,
+        is_archived = @is_archived:boolean,
+        updated_at = @now:timestamp
+    WHERE id = @id:uuid
+    RETURNING *
+)
+${_selectWithLastService('updated_schedule')}
 '''),
       parameters: {
         'id': id,
@@ -127,6 +143,7 @@ class const ScheduleRecord({
   required final int? intervalMonths,
   required final String details,
   final bool isArchived = false,
+  final ServiceRecord? lastService,
 }) {
   static ScheduleRecord fromMap(Map<String, dynamic> map) => ScheduleRecord(
     id: map['id'] as String,
@@ -136,6 +153,15 @@ class const ScheduleRecord({
     intervalMonths: map['interval_months'] as int?,
     details: map['details'] as String,
     isArchived: map['is_archived'] as bool,
+    lastService: map['last_service_id'] == null
+        ? null
+        : ServiceRecord.fromMap({
+            'id': map['last_service_id'],
+            'vehicle_id': map['vehicle_id'],
+            'date': map['last_service_date'],
+            'odometer': map['last_service_odometer'],
+            'details': map['last_service_details'],
+          }),
   );
 
   Map<String, dynamic> toMap() => {

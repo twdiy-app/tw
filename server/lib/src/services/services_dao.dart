@@ -40,7 +40,7 @@ RETURNING *
 SELECT *
 FROM services
 WHERE vehicle_id = @vehicle_id:uuid
-ORDER BY created_at
+ORDER BY date DESC
 '''),
       parameters: {'vehicle_id': vehicleId},
     );

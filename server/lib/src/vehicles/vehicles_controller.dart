@@ -141,7 +141,7 @@ class VehiclesController(
     }
 
     final schedules = await _ownedSchedules(request.userId).fetchByVehicleId(vehicleId: target.id);
-    return ok(OutboundDataDocument.collection(schedules.map(ScheduleResource.new)));
+    return ok(ScheduleResource.collection(schedules));
   }
 
   static String? _parseName(Object? value) =>

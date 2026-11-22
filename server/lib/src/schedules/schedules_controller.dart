@@ -15,7 +15,7 @@ class SchedulesController(final SchedulesTDAOProvider _ownedSchedules, final Uri
   @override
   Future<Response> fetchCollection(Request request, CollectionTarget target) async {
     final all = await _ownedSchedules(request.userId).fetchAll();
-    return ok(OutboundDataDocument.collection(all.map(ScheduleResource.new)));
+    return ok(ScheduleResource.collection(all));
   }
 
   @override
@@ -43,7 +43,7 @@ class SchedulesController(final SchedulesTDAOProvider _ownedSchedules, final Uri
     if (schedule == null) return notFound();
 
     return created(
-      OutboundDataDocument.resource(ScheduleResource(schedule)),
+      ScheduleResource.document(schedule),
       _uriFor(ResourceTarget(target.type, schedule.id)).toString(),
     );
   }
@@ -66,7 +66,7 @@ class SchedulesController(final SchedulesTDAOProvider _ownedSchedules, final Uri
     );
     if (schedule == null) return notFound();
 
-    return ok(OutboundDataDocument.resource(ScheduleResource(schedule)));
+    return ok(ScheduleResource.document(schedule));
   }
 
   @override

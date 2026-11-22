@@ -1,3 +1,4 @@
+import 'package:app/ui/operations/service_info_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
 import 'package:app/ui/schedules/schedule_interval.dart';
@@ -12,11 +13,9 @@ class const ScheduleCard({
 
   @override
   Widget build(BuildContext context) {
-    final interval = formatScheduleInterval(
-      schedule,
-      mileageUnit,
-      MaterialLocalizations.of(context),
-    );
+    final localizations = MaterialLocalizations.of(context);
+    final interval = formatScheduleInterval(schedule, mileageUnit, localizations);
+    final lastService = schedule.lastService;
     return Card(
       child: ListTile(
         title: Text(schedule.name),
@@ -49,15 +48,22 @@ class const ScheduleCard({
             ),
           ],
         ),
-        subtitle: interval.isEmpty && schedule.details.isEmpty
-            ? null
-            : Column(
-                crossAxisAlignment: .start,
-                children: [
-                  if (interval.isNotEmpty) Text(interval),
-                  if (schedule.details.isNotEmpty) Text(schedule.details),
-                ],
+        subtitle: Column(
+          crossAxisAlignment: .start,
+          children: [
+            if (interval.isNotEmpty) Text(interval),
+            if (lastService == null)
+              const Text('Never done')
+            else
+              ServiceInfoText(
+                service: lastService,
+                mileageUnit: mileageUnit,
+                prefix: 'Last service: ',
+                wrap: true,
               ),
+            if (schedule.details.isNotEmpty) Text(schedule.details),
+          ],
+        ),
       ),
     );
   }
