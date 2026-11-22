@@ -45,6 +45,120 @@ void main() {
     expect(await client.listOperations(service.id), isEmpty);
   });
 
+  test('create and list the complete flow with explicit IDs', () async {
+    const uuid = Uuid();
+    final vehicleId = uuid.v4();
+    final scheduleId = uuid.v4();
+    final serviceId = uuid.v4();
+    final linkedId = 'a${uuid.v4().substring(1)}';
+    final customId = uuid.v4();
+    final createdVehicle = await client.createVehicle(
+      id: vehicleId,
+      name: 'Corolla',
+      manufactureDate: DateTime(2020),
+    );
+    final createdSchedule = await client.createSchedule(
+      createdVehicle.id,
+      id: scheduleId,
+      name: 'Oil change',
+      intervalMonths: 6,
+    );
+    final createdService = await client.createService(
+      createdVehicle.id,
+      id: serviceId,
+      date: DateTime(2024, 1, 15),
+      odometer: 150,
+    );
+    final linked = await client.createOperation(
+      createdService.id.toUpperCase(),
+      id: linkedId.toUpperCase(),
+      scheduleId: createdSchedule.id.toUpperCase(),
+    );
+    final custom = await client.createOperation(
+      createdService.id,
+      id: customId,
+      name: 'Replace wipers',
+      details: 'Front and rear',
+    );
+
+    expect(createdVehicle.id, vehicleId);
+    expect(createdSchedule.id, scheduleId);
+    expect(createdService.id, serviceId);
+    expect(linked.id, linkedId);
+    expect(linked.serviceId, serviceId);
+    expect(linked.scheduleId, scheduleId);
+    expect(linked.name, createdSchedule.name);
+    expect(custom.id, customId);
+    expect(custom.serviceId, serviceId);
+    expect(custom.scheduleId, isNull);
+    expect((await client.listVehicles()).map((vehicle) => vehicle.id), contains(vehicleId));
+    final listedSchedule = (await client.listSchedules(vehicleId)).single;
+    expect(listedSchedule.id, scheduleId);
+    expect(listedSchedule.lastService?.id, serviceId);
+    final listedService = (await client.listServices(vehicleId, includeOperations: true)).single;
+    expect(listedService.id, serviceId);
+    expect(
+      listedService.operations.map((operation) => operation.id),
+      unorderedEquals([linkedId, customId]),
+    );
+    final operations = {
+      for (final operation in await client.listOperations(serviceId)) operation.id: operation,
+    };
+    expect(operations.keys, unorderedEquals([linkedId, customId]));
+    expect(operations[linkedId]?.scheduleId, scheduleId);
+    expect(operations[customId]?.details, 'Front and rear');
+  });
+
+  test('reject malformed and non-v4 operation and relationship IDs', () async {
+    for (final id in ['not-a-uuid', const Uuid().v7()]) {
+      await expectLater(
+        client.createOperation(service.id, id: id, name: 'Wash car'),
+        throwsStatusCode(400),
+      );
+      await expectLater(client.createOperation(id, name: 'Wash car'), throwsStatusCode(400));
+      await expectLater(client.createOperation(service.id, scheduleId: id), throwsStatusCode(400));
+    }
+    expect(await client.listOperations(service.id), isEmpty);
+  });
+
+  test('duplicate operation IDs return a generic conflict for accessible services', () async {
+    final other = await harness.login();
+    final otherVehicle = await other.createVehicle(
+      name: 'Corolla',
+      manufactureDate: DateTime(2020),
+    );
+    final otherService = await other.createService(
+      otherVehicle.id,
+      date: service.date,
+      odometer: service.odometer,
+    );
+    final id = const Uuid().v4();
+    await client.createOperation(service.id, id: id, scheduleId: schedule.id);
+
+    for (final (writer, serviceId, scheduleId) in [
+      (client, service.id, schedule.id),
+      (other, otherService.id, null),
+    ]) {
+      await expectLater(
+        writer.createOperation(serviceId, id: id, scheduleId: scheduleId, name: 'Wash car'),
+        throwsA(
+          isA<RequestFailure>()
+              .having((failure) => failure.rawResponse.httpResponse.statusCode, 'status code', 409)
+              .having((failure) => failure.rawResponse.document, 'document', isNull),
+        ),
+      );
+    }
+    await expectLater(
+      other.createOperation(service.id, id: id, name: 'Wash car'),
+      throwsStatusCode(404),
+    );
+    await expectLater(other.listOperations(service.id), throwsStatusCode(404));
+    expect(await other.listOperations(otherService.id), isEmpty);
+    final existing = (await client.listOperations(service.id)).single;
+    expect(existing.id, id);
+    expect(existing.name, schedule.name);
+  });
+
   test('create and list a scheduled operation', () async {
     final created = await client.createOperation(service.id, scheduleId: schedule.id);
     expect(created.id, isNotEmpty);
@@ -246,7 +360,7 @@ void main() {
   test('each schedule item can be selected only once per service', () async {
     final created = await client.createOperation(service.id, scheduleId: schedule.id);
     await expectLater(
-      client.createOperation(service.id, scheduleId: schedule.id),
+      client.createOperation(service.id, id: const Uuid().v4(), scheduleId: schedule.id),
       throwsStatusCode(400),
     );
     expect((await client.listOperations(service.id)).single.id, created.id);
@@ -305,11 +419,7 @@ void main() {
       () async {
         await archive(true);
         if (isToday) {
-          await client.updateService(
-            service.id,
-            date: dateOnly(DateTime.now()),
-            odometer: 150,
-          );
+          await client.updateService(service.id, date: dateOnly(DateTime.now()), odometer: 150);
         }
         await expectLater(
           client.createOperation(service.id, scheduleId: schedule.id),

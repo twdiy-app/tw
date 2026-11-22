@@ -16,12 +16,12 @@ Use this file as the implementation brief and progress tracker. Keep the current
 
 Use the statuses **pending**, **in progress**, **awaiting review**, **approved**, and **blocked**. Mark a verified slice **awaiting review** when you hand it back. Check its box and mark it **approved** only after explicit approval. If verification is blocked, record the reason and stop on that slice. Keep any changes to the plan visible in this file so another session can resume from it.
 
-**Current slice** — 4, pending.
+**Current slice** — 5, pending.
 
 - [x] 1. Vehicle create API (**approved**)
 - [x] 2. Schedule create API (**approved**)
 - [x] 3. Service create API (**approved**)
-- [ ] 4. Operation create API
+- [x] 4. Operation create API (**approved**)
 - [ ] 5. Vehicle form IDs
 - [ ] 6. Schedule form IDs
 - [ ] 7. Service form IDs
@@ -212,3 +212,19 @@ No slice verification blockers. No running app was connected for hot reload. Nex
 ### 2026-11-22 — Slice 3 approved
 
 The user approved slice 3 and authorized work on slice 4.
+
+### 2026-11-22 — Slice 4, awaiting review
+
+Slice 3 was committed as `a6cd4d1` (`Support client-generated service IDs`) before work on slice 4. Free-form and schedule-linked operations accept optional explicit UUID v4 IDs. The server uses the same validation for service and schedule relationship IDs and returns the stored lowercase IDs. A repeated operation ID returns a generic `409` when the request passes the other create checks. A different operation ID for an existing service and schedule link still returns `400`. The end-to-end test creates and lists a vehicle, schedule, service, and both operation types using explicit IDs. Session creation continues to use `createNew`.
+
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/operations_test.dart --reporter expanded` — the baseline passed 48 tests. The new tests initially failed to compile without the client parameter. All 51 passed after the client and server changes.
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/operations_test.dart --reporter expanded --name 'complete flow with explicit IDs|reject malformed and non-v4 operation|duplicate operation IDs'` — with the client change alone, the explicit-ID flow passed, malformed IDs returned `500`, and repeating a linked operation ID returned `400`.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test-server` — all 183 tests passed against PostgreSQL.
+- `make -k DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-app analyze-shared analyze-server test-shared` — app and server analysis passed and all 3 shared tests passed. Shared analysis exited with the existing `unused_import` warning at `shared/lib/src/model/user.dart:1`.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed shared/lib/src/api/client/tw_api_client.dart server/lib/src/services/operations_controller.dart server/lib/src/services/operations_dao.dart server/test/usecases/operations_test.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Next action is review of slice 4. Start slice 5 only after explicit approval.
+
+### 2026-11-22 — Slice 4 approved
+
+The user approved slice 4 and authorized work on slice 5.
