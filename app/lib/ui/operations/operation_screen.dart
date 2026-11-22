@@ -153,12 +153,17 @@ class _OperationScreenState extends State<OperationScreen> {
   }
 
   Future<void> _openOperationForm({Operation? operation}) async {
+    final onOperationsChanged = widget.onOperationsChanged;
     final refresh = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => OperationFormScreen(
           vehicleService: widget.vehicleService,
           operation: operation,
-          onSaved: widget.onOperationsChanged,
+          onSaved: onOperationsChanged,
+          onCreateConflict: () {
+            _model.load();
+            onOperationsChanged?.call();
+          },
         ),
       ),
     );

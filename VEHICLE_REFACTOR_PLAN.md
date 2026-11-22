@@ -16,7 +16,7 @@ Use this file as the implementation brief and progress tracker. Keep the current
 
 Use the statuses **pending**, **in progress**, **awaiting review**, **approved**, and **blocked**. Mark a verified slice **awaiting review** when you hand it back. Check its box and mark it **approved** only after explicit approval. If verification is blocked, record the reason and stop on that slice. Keep any changes to the plan visible in this file so another session can resume from it.
 
-**Current slice** — 8, pending.
+**Current slice** — 9, pending.
 
 - [x] 1. Vehicle create API (**approved**)
 - [x] 2. Schedule create API (**approved**)
@@ -25,7 +25,7 @@ Use the statuses **pending**, **in progress**, **awaiting review**, **approved**
 - [x] 5. Vehicle form IDs (**approved**)
 - [x] 6. Schedule form IDs (**approved**)
 - [x] 7. Service form IDs (**approved**)
-- [ ] 8. Operation form IDs
+- [x] 8. Operation form IDs (**approved**)
 - [ ] 9. Vehicle store pilot with schedules
 - [ ] 10. Service flow
 - [ ] 11. Operation flow and schedule picker
@@ -313,3 +313,21 @@ No slice verification blockers. No running app was connected for hot reload. Pro
 ### 2026-11-22 — Slice 7 approved
 
 The user approved slice 7 and authorized work on slice 8.
+
+### 2026-11-22 — Slice 8, awaiting review
+
+Slice 7 was committed as `9aab7b7` (`Generate service IDs in the app form`) before work on slice 8. The operation form assigns one UUID v4 on the first valid create submission and uses it for free-form and schedule-linked work, including when the user changes creation paths after a failure. Edits retain the existing ID. Both backend create paths send the ID and map HTTP `409` to the shared `CreateConflict`.
+
+A conflict keeps the draft open, shows a message, refreshes the selected service's operations, and notifies the parent service history through the existing callback. The submission guard and successful save navigation are preserved.
+
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub test/ui/operations test/ui/form/form_submission_controller_test.dart --reporter expanded` — all 67 baseline tests passed.
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub test/ui/operations --reporter expanded` — the new tests initially failed to compile without draft ID tracking in the operation repo stub.
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub --reporter expanded` — all 227 app tests passed, including retry identity, switching creation paths, edit identity, the linked-operation conflict and refresh flow, and both adapter paths for HTTP `409` and `503`.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-app` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed app/lib/app/operation_repo.dart app/lib/data/backend_operation_repo.dart app/lib/testing/stub.dart app/lib/ui/operations/{operation_form_screen,operation_screen}.dart app/test/data/backend_operation_repo_test.dart app/test/ui/operations/{operation_form_screen_test,operation_screen_test}.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Production API compatibility remains unverified. Release the app after the compatible operation create API is available. Next action is review of slice 8. Start slice 9 only after explicit approval.
+
+### 2026-11-22 — Slice 8 approved
+
+The user approved slice 8 and requested a commit. Slice 9 is pending approval to begin.

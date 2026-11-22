@@ -275,12 +275,12 @@ class InMemoryOperationRepo({
   final operations = <String, Operation>{
     for (final operation in initialOperations) operation.id: operation,
   };
+  final createIds = <String>[];
   var listCalls = 0;
   final _listGate = RequestGate();
   final _createGate = RequestGate();
   final _updateGate = RequestGate();
   final _deleteGate = RequestGate();
-  var _nextId = 0;
 
   Completer<void> pauseNextList() => _listGate.pause();
 
@@ -298,17 +298,25 @@ class InMemoryOperationRepo({
   }
 
   @override
-  Future<void> create(String serviceId, {required String name, String details = ''}) async {
+  Future<void> create(
+    String serviceId, {
+    required String id,
+    required String name,
+    String details = '',
+  }) async {
+    createIds.add(id);
     await _createGate.wait();
-    _addOperation(serviceId, name: name, details: details);
+    _addOperation(serviceId, id: id, name: name, details: details);
   }
 
   @override
   Future<void> createFromSchedule(
     String serviceId, {
+    required String id,
     required String scheduleId,
     String details = '',
   }) async {
+    createIds.add(id);
     await _createGate.wait();
     final service = _serviceRepo.services[serviceId];
     if (service == null) throw Exception('Service not found');
@@ -319,11 +327,20 @@ class InMemoryOperationRepo({
     }
     if (schedule.isArchived) throw Exception('Schedule is archived');
     if (operations.values.any(
-      (operation) => operation.serviceId == serviceId && operation.scheduleId == scheduleId,
+      (operation) =>
+          operation.id != id &&
+          operation.serviceId == serviceId &&
+          operation.scheduleId == scheduleId,
     )) {
       throw Exception('Schedule already recorded in this service');
     }
-    _addOperation(serviceId, name: schedule.name, details: details, scheduleId: schedule.id);
+    _addOperation(
+      serviceId,
+      id: id,
+      name: schedule.name,
+      details: details,
+      scheduleId: schedule.id,
+    );
   }
 
   @override
@@ -371,14 +388,12 @@ class InMemoryOperationRepo({
 
   void _addOperation(
     String serviceId, {
+    required String id,
     required String name,
     required String details,
     String? scheduleId,
   }) {
-    String id;
-    do {
-      id = 'operation-${_nextId++}';
-    } while (operations.containsKey(id));
+    if (operations.containsKey(id)) throw const CreateConflict();
     operations[id] = Operation(
       id,
       serviceId: serviceId,
