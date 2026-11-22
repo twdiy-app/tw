@@ -6,6 +6,7 @@ import 'package:app/testing/stub.dart' as stub;
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/ui/garage/garage_screen.dart';
 import 'package:app/ui/garage/vehicle_delete_dialog.dart';
+import 'package:app/ui/garage/vehicle_form_screen.dart';
 
 import '../../robots.dart';
 
@@ -140,6 +141,49 @@ void main() {
         expect(find.byKey(GarageScreen.emptyTextKey), findsNothing);
         expectVehiclesVisible([samples.santaFe, samples.fourRunner]);
         expect(find.text('New Car'), findsOne);
+      });
+
+      testWidgets('a conflict after a lost response keeps the draft and refreshes the garage', (
+        tester,
+      ) async {
+        final harness = Harness(initialVehicles: []);
+        await harness.pumpLoadedScreen(tester);
+        await GarageRobot(tester).tapNewVehicle();
+        final form = VehicleFormRobot(tester);
+        await form.enterName('New Car');
+        await form.selectDayAndConfirm('2');
+        final pending = harness.repo.pauseNextCreate();
+        await form.saveForm();
+
+        final id = harness.repo.createIds.single;
+        final saved = Vehicle(
+          id,
+          name: 'New Car',
+          manufactureDate: DateTime(2009, 10, 2),
+          mileageUnit: .mi,
+        );
+        harness.repo.vehicles[id] = saved;
+        pending.completeError(Exception('Response lost'));
+        await tester.pumpAndSettle();
+        expect(harness.repo.listCalls, 1);
+
+        await form.saveForm(pump: .settle);
+
+        expect(findVehicleFormScreen, findsOneWidget);
+        expect(find.byKey(VehicleFormScreen.errorSnackBarKey), findsOneWidget);
+        expect(
+          find.text('This vehicle ID already exists. Go back to check the garage.'),
+          findsOneWidget,
+        );
+        expect(form.name, 'New Car');
+        expect(form.saveButton.enabled, isTrue);
+        expect(harness.repo.createIds, [id, id]);
+        expect(harness.repo.listCalls, 2);
+
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expectVehiclesVisible([saved]);
+        expect(harness.repo.listCalls, 2);
       });
     });
 

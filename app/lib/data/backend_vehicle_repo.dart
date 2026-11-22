@@ -1,3 +1,4 @@
+import 'package:json_api/client.dart' show RequestFailure;
 import 'package:shared/api.dart';
 import 'package:app/app/vehicle_repo.dart';
 
@@ -7,15 +8,22 @@ class BackendVehicleRepo(final TwApiClient _client) implements VehicleRepo {
 
   @override
   Future<void> create({
+    required String id,
     required String name,
     required DateTime manufactureDate,
     required MileageUnit mileageUnit,
   }) async {
-    await _client.createVehicle(
-      name: name,
-      manufactureDate: manufactureDate,
-      mileageUnit: mileageUnit,
-    );
+    try {
+      await _client.createVehicle(
+        id: id,
+        name: name,
+        manufactureDate: manufactureDate,
+        mileageUnit: mileageUnit,
+      );
+    } on RequestFailure catch (error) {
+      if (error.rawResponse.httpResponse.statusCode != 409) rethrow;
+      throw const VehicleCreateConflict();
+    }
   }
 
   @override

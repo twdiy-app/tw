@@ -5,9 +5,14 @@ import 'package:shared/model.dart';
 import 'package:app/app/vehicle_repo.dart';
 import 'package:app/ui/form/date_form_field.dart';
 import 'package:shared/time.dart';
+import 'package:uuid/uuid.dart';
 
-class const VehicleFormScreen({super.key, final Now now = DateTime.now, final Vehicle? vehicle})
-    extends StatefulWidget {
+class const VehicleFormScreen({
+  super.key,
+  final Now now = DateTime.now,
+  final Vehicle? vehicle,
+  final VoidCallback? onCreateConflict,
+}) extends StatefulWidget {
   @override
   State<VehicleFormScreen> createState() => _VehicleFormScreenState();
   static const errorSnackBarKey = ValueKey('vehicle-save-error-snackbar');
@@ -24,6 +29,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   DateTime? _manufactureDate;
   String _name = '';
   final _submission = FormSubmissionController();
+  late final _draftId = const Uuid().v4();
 
   bool get _isEditing => widget.vehicle != null;
 
@@ -111,7 +117,17 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     final form = _formKey.currentState!;
     if (!form.validate()) return;
     form.save();
-    final result = await _submission.submit(_persistVehicle);
+    final onCreateConflict = widget.onCreateConflict;
+    var hasConflict = false;
+    final result = await _submission.submit(() async {
+      try {
+        await _persistVehicle();
+      } on VehicleCreateConflict {
+        hasConflict = true;
+        rethrow;
+      }
+    });
+    if (hasConflict) onCreateConflict?.call();
     if (!mounted) return;
     switch (result) {
       case SubmissionSuccess():
@@ -120,9 +136,13 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(
+            SnackBar(
               key: VehicleFormScreen.errorSnackBarKey,
-              content: Text('Save failed. Please try again.'),
+              content: Text(
+                hasConflict
+                    ? 'This vehicle ID already exists. Go back to check the garage.'
+                    : 'Save failed. Please try again.',
+              ),
             ),
           );
       case SubmissionIgnored():
@@ -141,6 +161,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       );
     } else {
       await _repo.create(
+        id: _draftId,
         name: _name,
         manufactureDate: _manufactureDate!,
         mileageUnit: _mileageUnit,

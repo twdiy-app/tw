@@ -44,6 +44,7 @@ dependencies:
       url: https://github.com/f3ath/json-api-dart
       ref: v9
   url_launcher: ^6.3.3
+  uuid: ^4.6.0
   web: ^1.1.2
 
   material_ui: ^1.11.0

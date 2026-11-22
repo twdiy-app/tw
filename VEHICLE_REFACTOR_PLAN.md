@@ -16,13 +16,13 @@ Use this file as the implementation brief and progress tracker. Keep the current
 
 Use the statuses **pending**, **in progress**, **awaiting review**, **approved**, and **blocked**. Mark a verified slice **awaiting review** when you hand it back. Check its box and mark it **approved** only after explicit approval. If verification is blocked, record the reason and stop on that slice. Keep any changes to the plan visible in this file so another session can resume from it.
 
-**Current slice** — 5, pending.
+**Current slice** — 6, pending.
 
 - [x] 1. Vehicle create API (**approved**)
 - [x] 2. Schedule create API (**approved**)
 - [x] 3. Service create API (**approved**)
 - [x] 4. Operation create API (**approved**)
-- [ ] 5. Vehicle form IDs
+- [x] 5. Vehicle form IDs (**approved**)
 - [ ] 6. Schedule form IDs
 - [ ] 7. Service form IDs
 - [ ] 8. Operation form IDs
@@ -228,3 +228,19 @@ No slice verification blockers. No running app was connected for hot reload. Nex
 ### 2026-11-22 — Slice 4 approved
 
 The user approved slice 4 and authorized work on slice 5.
+
+### 2026-11-22 — Slice 5, awaiting review
+
+Slice 4 was committed as `b247e7a` (`Support client-generated operation IDs`) before work on slice 5. The vehicle form allocates one UUID v4 on the first valid create submission and uses it on retries. Edits keep the existing ID. The backend adapter passes the draft ID to the API and translates HTTP `409` to a vehicle creation conflict. The form keeps its inputs and stays open on conflict, tells the user to check the garage, and asks the garage to reload using its existing list model. The successful save still returns to the garage.
+
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub test/ui/garage test/ui/form/form_submission_controller_test.dart --reporter expanded` — all 38 baseline tests passed. The new regression tests initially failed to compile without draft ID tracking in the vehicle repo stub.
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter pub get --offline` — resolved the existing UUID 4.6.0 package as a direct dependency.
+- From `app`, `/Users/f3ath/bin/flutter/bin/flutter test --no-pub --reporter expanded` — all 214 app tests passed. The vehicle tests cover UUID reuse, the submission guard, edits, the lost-response and conflict flow, and adapter handling of HTTP `409` and `503`.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-app` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed app/lib/app/vehicle_repo.dart app/lib/data/backend_vehicle_repo.dart app/lib/testing/stub.dart app/lib/ui/garage/{vehicle_form_screen,garage_screen}.dart app/test/data/backend_vehicle_repo_test.dart app/test/ui/garage/{vehicle_form_screen_test,garage_screen_test}.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Production API compatibility was not verified. Release the app after the compatible vehicle create API is available. Next action is review of slice 5. Start slice 6 only after explicit approval.
+
+### 2026-11-22 — Slice 5 approved
+
+The user approved slice 5 and requested a commit. Slice 6 is pending further instructions.

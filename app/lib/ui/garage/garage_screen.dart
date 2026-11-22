@@ -111,7 +111,8 @@ class _GarageScreenState extends State<GarageScreen> {
   Future<void> _openVehicleForm({Vehicle? vehicle}) async {
     final refresh = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => VehicleFormScreen(now: widget.now, vehicle: vehicle),
+        builder: (_) =>
+            VehicleFormScreen(now: widget.now, vehicle: vehicle, onCreateConflict: _model.load),
       ),
     );
     if (refresh == true && mounted) await _model.load();

@@ -5,6 +5,7 @@ import 'package:shared/model.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/garage/vehicle_form_screen.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../robots.dart';
 
@@ -125,6 +126,9 @@ void main() {
 
         await form.saveForm();
 
+        final draftId = harness.repo.createIds.single;
+        expect(Uuid.isValidUUID(fromString: draftId), isTrue);
+        expect(draftId[14], '4');
         expect(form.nameError, isNull);
         expect(form.dateError, isNull);
         expect(form.saveButton.enabled, isFalse);
@@ -139,6 +143,7 @@ void main() {
         await tester.pump();
         expect(form.findDatePickerDialog, findsNothing);
         await form.saveForm(pump: .none);
+        expect(harness.repo.createIds, [draftId]);
 
         pending.completeError(Exception('Network error'));
         await tester.pumpAndSettle();
@@ -161,6 +166,8 @@ void main() {
         expect(await harness.result, isTrue);
         expect(findVehicleFormScreen, findsNothing);
         expect(harness.repo.vehicles.values.single.name, equals('Ford T'));
+        expect(harness.repo.createIds, [draftId, draftId]);
+        expect(harness.repo.vehicles.keys.single, draftId);
       });
     });
 
@@ -201,6 +208,7 @@ void main() {
         expect(findVehicleFormScreen, findsNothing);
         expect(await harness.result, isTrue);
         expect(harness.repo.vehicles, hasLength(2));
+        expect(harness.repo.createIds, isEmpty);
         final updated = harness.repo.vehicles[vehicle.id]!;
         expect(updated.id, equals(vehicle.id));
         expect(updated.name, equals('Updated car'));

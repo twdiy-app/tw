@@ -21,8 +21,8 @@ class InMemoryAuthService({required final User _user}) implements AuthService {
 
 class InMemoryVehicleRepo({Iterable<Vehicle> initialVehicles = const []}) implements VehicleRepo {
   final vehicles = <String, Vehicle>{for (final vehicle in initialVehicles) vehicle.id: vehicle};
+  final createIds = <String>[];
   var listCalls = 0;
-  var _nextId = 0;
 
   final _listGate = RequestGate();
   final _createGate = RequestGate();
@@ -39,15 +39,14 @@ class InMemoryVehicleRepo({Iterable<Vehicle> initialVehicles = const []}) implem
 
   @override
   Future<void> create({
+    required String id,
     required String name,
     required DateTime manufactureDate,
     required MileageUnit mileageUnit,
   }) async {
+    createIds.add(id);
     await _createGate.wait();
-    String id;
-    do {
-      id = 'vehicle-${_nextId++}';
-    } while (vehicles.containsKey(id));
+    if (vehicles.containsKey(id)) throw const VehicleCreateConflict();
     final v = Vehicle(id, name: name, manufactureDate: manufactureDate, mileageUnit: mileageUnit);
     vehicles[v.id] = v;
   }
