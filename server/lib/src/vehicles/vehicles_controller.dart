@@ -4,6 +4,7 @@ import 'package:json_api/query.dart';
 import 'package:json_api/routing.dart';
 import 'package:json_api/server.dart';
 import 'package:server/src/auth/request_ext.dart';
+import 'package:server/src/db/duplicate_id.dart';
 import 'package:server/src/db/invalid_record.dart';
 import 'package:server/src/json_api/base_controller.dart';
 import 'package:server/src/schedules/schedule_resource.dart';
@@ -12,6 +13,7 @@ import 'package:server/src/services/operations_dao.dart';
 import 'package:server/src/services/service_resource.dart';
 import 'package:server/src/services/services_dao.dart';
 import 'package:server/src/validation/date.dart';
+import 'package:server/src/validation/uuid.dart';
 import 'package:server/src/vehicles/vehicle_resource.dart';
 import 'package:server/src/vehicles/vehicles_dao.dart';
 import 'package:shared/api.dart' show MileageUnit;
@@ -36,6 +38,10 @@ class VehiclesController(
 
   @override
   Future<Response> createResource(Request request, Target target, NewResource newResource) async {
+    final id = newResource.id;
+    if (id != null && !isUuidV4(id)) {
+      return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid ID')]));
+    }
     final resource = newResource.toResource(_uuid.v4);
     final attributes = resource.attributes;
     final name = _parseName(attributes['name']);
@@ -52,12 +58,17 @@ class VehiclesController(
     if (mileageUnit is! String || !MileageUnit.values.asNameMap().containsKey(mileageUnit)) {
       return badRequest();
     }
-    final vehicle = await _ownedVehicles(request.userId).create(
-      id: resource.id,
-      mileageUnit: MileageUnit.values.byName(mileageUnit),
-      name: name,
-      manufactureDate: manufactureDate,
-    );
+    final VehicleRecord vehicle;
+    try {
+      vehicle = await _ownedVehicles(request.userId).create(
+        id: resource.id,
+        mileageUnit: MileageUnit.values.byName(mileageUnit),
+        name: name,
+        manufactureDate: manufactureDate,
+      );
+    } on DuplicateId {
+      return conflict();
+    }
     return created(
       OutboundDataDocument.resource(VehicleResource(vehicle)),
       _uriFor(ResourceTarget(target.type, vehicle.id)).toString(),

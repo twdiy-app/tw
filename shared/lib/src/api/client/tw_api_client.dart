@@ -74,19 +74,23 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
   // Vehicles
 
   Future<Vehicle> createVehicle({
+    String? id,
     required String name,
     required DateTime manufactureDate,
     MileageUnit mileageUnit = MileageUnit.mi,
   }) async {
-    final response = await _jsonApi.createNew(
-      ResourceType.vehicles,
-      attributes: {
-        'name': name,
-        'manufacture_date': _date(manufactureDate),
-        'mileage_unit': mileageUnit.name,
-      },
-    );
-    return response.resource.toVehicle();
+    final attributes = {
+      'name': name,
+      'manufacture_date': _date(manufactureDate),
+      'mileage_unit': mileageUnit.name,
+    };
+    final resource = id == null
+        ? (await _jsonApi.createNew(ResourceType.vehicles, attributes: attributes)).resource
+        : (await _jsonApi.create(ResourceType.vehicles, id, attributes: attributes)).resource;
+    if (resource == null) {
+      throw InvalidResponse('Missing created vehicle');
+    }
+    return resource.toVehicle();
   }
 
   Future<List<Vehicle>> listVehicles() async =>

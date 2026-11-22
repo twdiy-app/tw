@@ -1,5 +1,6 @@
 import 'package:postgres/postgres.dart';
 import 'package:server/src/db/database.dart';
+import 'package:server/src/db/duplicate_id.dart';
 import 'package:server/src/db/invalid_record.dart';
 import 'package:shared/time.dart';
 import 'package:shared/api.dart' show MileageUnit;
@@ -11,20 +12,26 @@ class VehiclesDAO(final ScopedDatabase _database, {final Now _now = DateTime.now
     required DateTime manufactureDate,
     required MileageUnit mileageUnit,
   }) async {
-    final rows = await _database.execute(
-      Sql.named('''
+    final Result rows;
+    try {
+      rows = await _database.execute(
+        Sql.named('''
 INSERT INTO vehicles (id, name, manufacture_date, mileage_unit, created_at, updated_at)
 VALUES (@id:uuid, @name:text, @manufacture_date:date, @mileage_unit:text, @now:timestamp, @now:timestamp)
 RETURNING id, name, owner_id, manufacture_date, mileage_unit
 '''),
-      parameters: {
-        'id': id,
-        'name': name,
-        'manufacture_date': manufactureDate,
-        'mileage_unit': mileageUnit.name,
-        'now': _now(),
-      },
-    );
+        parameters: {
+          'id': id,
+          'name': name,
+          'manufacture_date': manufactureDate,
+          'mileage_unit': mileageUnit.name,
+          'now': _now(),
+        },
+      );
+    } on UniqueViolationException catch (error) {
+      if (error.tableName != 'vehicles' || error.constraintName != 'vehicles_pkey') rethrow;
+      throw DuplicateId();
+    }
     return VehicleRecord.fromRow(rows.single);
   }
 

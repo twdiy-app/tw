@@ -1,0 +1,151 @@
+# Vehicle state and client-generated IDs
+
+Refactor the Torque Wrench repository at `/Users/f3ath/project/tw`. Make Vehicle the ownership boundary for app state and refreshes, keep the server focused on CRUD and domain validation, and support validated client-generated IDs.
+
+## Work one slice at a time
+
+Start with slice 1. On subsequent sessions, read this file and its review log first. Implement only the current approved slice. Verify it, update this file, summarize the changes, then end your turn and wait for explicit approval before starting the next slice. A review request or question does not authorize the next slice. If review calls for fixes, stay on the current slice and verify again.
+
+Before editing, read applicable `AGENTS.md` files, check the working tree, and inspect the entry points and tests for the current slice. Preserve existing user changes. Keep each diff easy to review and the system functional after every slice. If a slice is too large, split it at a working boundary, record the revised split here, and stop for review after the first part. Keep unrelated cleanup out of the diff.
+
+Establish a relevant baseline. After editing, format changed files and run focused tests and analysis for affected packages. Drive server use-case tests through `TwApiClient`. The root Makefile has verification targets. Server use-case tests require PostgreSQL, which can be started with `make db-start`. Run `make analyze`, `make format-check`, and `make test` at the final review gate.
+
+## Track progress in this file
+
+Use this file as the implementation brief and progress tracker. Keep the current slice and checklist up to date. Before ending each implementation turn, append a dated review entry with the slice number, what changed, exact verification commands and results, any blockers or unverified behavior, and the next proposed action.
+
+Use the statuses **pending**, **in progress**, **awaiting review**, **approved**, and **blocked**. Mark a verified slice **awaiting review** when you hand it back. Check its box and mark it **approved** only after explicit approval. If verification is blocked, record the reason and stop on that slice. Keep any changes to the plan visible in this file so another session can resume from it.
+
+**Current slice** — 2, pending.
+
+- [x] 1. Vehicle create API (**approved**)
+- [ ] 2. Schedule create API
+- [ ] 3. Service create API
+- [ ] 4. Operation create API
+- [ ] 5. Vehicle form IDs
+- [ ] 6. Schedule form IDs
+- [ ] 7. Service form IDs
+- [ ] 8. Operation form IDs
+- [ ] 9. Vehicle store pilot with schedules
+- [ ] 10. Service flow
+- [ ] 11. Operation flow and schedule picker
+- [ ] 12. Vehicle and garage flow
+- [ ] 13. Schedule read projection
+
+## Design to preserve
+
+- Vehicle owns `manufactureDate` and `mileageUnit`. Schedule owns its intervals. Service owns its performed date and odometer. ServiceOperation owns the link between a service and a schedule.
+- Keep the existing CRUD resources and database tables. Preserve tenant isolation, parent checks, same-vehicle constraints, archive rules, service date and odometer validation, and deletion behavior.
+- PostgreSQL already derives `last_service` from linked operations. Preserve its ranking exactly (`date DESC, odometer DESC, created_at DESC, id DESC`). Keep that read available without requiring the app to load full service history.
+- Start with server-confirmed writes and store-owned refetches. Defer denormalization, optimistic writes, automatic replay, and transactional multi-record creation.
+
+## Slices in order
+
+### 1. Add explicit IDs for vehicle creation end to end
+
+Add an optional `id` to `TwApiClient.createVehicle` in `shared/lib/src/api/client/tw_api_client.dart`. Use the authenticated client's `RoutingClient.create`, which builds a `Resource` and sends `data.id`, when an ID is supplied. Use `RoutingClient.createNew` when the server should assign the ID.
+
+On the server, preserve a supplied ID and generate a UUID v4 when the ID is omitted. Use `Uuid.isValidUUID` and check the version digit to validate explicit hyphenated UUID v4 IDs before PostgreSQL casts. Accept lowercase, uppercase, and mixed-case input and return the lowercase ID from PostgreSQL. Return `400` for invalid input and a generic `409` for a primary-key collision. Let the database arbitrate concurrent inserts and map only the relevant primary-key violation.
+
+Verify an omitted ID, a persisted explicit ID in both cases, a malformed ID, and a duplicate ID with different casing. Include a cross-tenant duplicate and verify that the existing record remains inaccessible.
+
+### 2. Add explicit IDs for schedule creation
+
+Reuse the vehicle slice's transport and validation. Validate relationship ID syntax before UUID casts using rules compatible with existing records. Preserve behavior for missing or foreign parents. Run the schedule use-case tests.
+
+### 3. Add explicit IDs for service creation
+
+Apply the same contract and preserve parent, date, and odometer validation. Run the service use-case tests.
+
+### 4. Add explicit IDs for operation creation
+
+Cover free-form and schedule-linked operations. Preserve the existing rule against a second operation for the same service and schedule. Verify the complete create-and-list flow with explicit IDs at all four levels. Keep session creation on its existing path.
+
+### 5–8. Generate IDs in app forms
+
+Migrate vehicle, schedule, service, then operation, with a separate review for each form. Update only the relevant form, repository contract, backend adapter, and test stub per slice. Generate one UUID per new draft and reuse it after a failed submission. Edits keep the existing ID. Both operation creation paths share the same draft ID. Keep the submission guard and existing navigation.
+
+A retry after a lost response may return `409` if the first write committed. Keep the draft ID, surface the conflict, and refresh the owning collection so the user can check the outcome. Continue treating the response as a conflict. The compatible server must be available before explicit IDs are enabled in the app.
+
+### 9. Pilot the vehicle-scoped store with schedules
+
+Add a store owned by the authenticated app session, keyed by vehicle ID. Keep repos as transport adapters. Move schedule list loading, retries, form mutations, and deletes together so this flow has one refresh owner. Refetch active views after confirmed writes and mark inactive loaded views stale until revisited. Keep loading lazy, guard against out-of-order responses, and discard state and late results on logout. Remove the schedule screen's navigation-triggered reload once its replacement works. Verify error, retry, empty, and two-vehicle behavior.
+
+### 10. Move the service flow behind the store
+
+Invalidate the vehicle's service list after service writes. Date or odometer edits and deletions also invalidate the schedule history projection. Preserve service creation followed by navigation to operations. Verify that deleting the winning service reveals the previous winner.
+
+### 11. Move the operation flow and schedule picker behind the store
+
+Refresh the affected service's operation list and invalidate its vehicle's service cards and schedule history. Verify that moving an operation from schedule A to B updates both summaries. Reuse store-owned schedules in the picker and preserve archived-option filtering. Keep the dedicated operation read so opening an operation screen can load only that service's operations. Remove obsolete navigation callbacks once their replacements are wired.
+
+### 12. Move vehicle and garage mutations behind the store
+
+Resolve current vehicle metadata by ID where dependent screens need it. Evict vehicle state on confirmed deletion and preserve refresh after an uncertain delete. Verify that editing `manufactureDate` or `mileageUnit` updates dependent views without rewriting schedules.
+
+### 13. Take latest-service data out of the Schedule entity
+
+Add a shared read result that carries the Schedule and its latest service separately. Keep the existing `last_service` wire relationship and ranking. Migrate the store and schedule card, then remove `Schedule.lastService` once all callers and fixtures have moved. Split the introduction and removal into separate review slices if needed. Represent unloaded history and loaded history with no match as separate states. Defer due-date policy. If due status is added later, derive it in the app from the vehicle, schedule, and latest-service result.
+
+## Review log
+
+### 2026-11-22 — Slice 1, awaiting review
+
+- `TwApiClient.createVehicle` accepts an optional ID and sends it as `data.id` through the authenticated JSON:API client. Omitting it still lets the server generate the ID.
+- The initial implementation required lowercase, hyphenated UUID v4 IDs and validated them before database access. Invalid IDs returned `400`, and the insert mapped only a `vehicles_pkey` unique violation to a generic `409`. The UUID validation follow-up below records the change to letter-case handling.
+- Use-case tests exercise server-generated IDs, persistence of explicit IDs, malformed IDs, same-tenant and cross-tenant collisions, and concurrent inserts through independent connections. The cross-tenant test verifies that the other tenant still cannot fetch or list the vehicle.
+
+Verification commands and results
+
+- `make db-start` — PostgreSQL was healthy after running with Docker socket access.
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/vehicles_test.dart --reporter expanded` — baseline passed 17 tests. The new tests initially failed to compile without the client parameter. With the client change alone, the explicit ID persisted and the malformed ID, duplicate ID, and concurrent tests failed on `500` responses. With the server changes, all 21 passed.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test-server` — all 171 tests passed against PostgreSQL, including the final vehicle tests.
+- `make -k DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-app analyze-shared analyze-server test-shared` — app and server analysis passed and all 3 shared tests passed. Shared analysis reproduced the baseline `unused_import` warning in `shared/lib/src/model/user.dart:1` and exited with an error.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format shared/lib/src/api/client/tw_api_client.dart server/lib/src/validation/uuid.dart server/lib/src/vehicles/vehicles_controller.dart server/lib/src/vehicles/vehicles_dao.dart server/test/usecases/vehicles_test.dart` — formatted the five changed Dart files. Running the same command with `--output=none --set-exit-if-changed` confirmed all five were formatted. `git diff --check` passed.
+
+Slice 1 has no verification blockers. The repository-wide Makefile gate remains scheduled for final review. No running app was connected for hot reload. Next action is review of slice 1. Start slice 2 only after explicit approval.
+
+### 2026-11-22 — Slice 1 review follow-up, awaiting review
+
+Dropped the client-side requirement to construct a `NewResource` and send it with `RoutingClient.send`. Explicit IDs now use `RoutingClient.create`, which serializes a `Resource`. Omitted IDs use `createNew`. A create response without a vehicle now raises `InvalidResponse`.
+
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test-server` — all 171 tests passed against PostgreSQL, including the 21 vehicle use-case tests.
+- `make -k DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-app analyze-shared analyze-server test-shared` — app and server analysis passed and all 3 shared tests passed. Shared analysis exited with the same baseline `unused_import` warning in `shared/lib/src/model/user.dart:1`.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format shared/lib/src/api/client/tw_api_client.dart` and `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed shared/lib/src/api/client/tw_api_client.dart` — formatting passed. `git diff --check` passed.
+
+No slice verification blockers. No running app was connected for hot reload. Slice 1 remains open for review and requires explicit approval before slice 2.
+
+### 2026-11-22 — Slice 1 UUID validation follow-up, awaiting review
+
+Dropped the lowercase-only input requirement. Validation uses `Uuid.isValidUUID` and requires the version digit to be `4`. Tests verify that uppercase input persists and returns a lowercase ID and that a case variant of an existing ID returns a generic `409` within and across tenants.
+
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/vehicles_test.dart --reporter expanded --plain-name 'persist an uppercase vehicle ID'` — the regression test reproduced the previous `400`.
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/vehicles_test.dart --reporter expanded` — all 22 tests passed against PostgreSQL after the validation change.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-server` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed server/lib/src/validation/uuid.dart server/lib/src/vehicles/vehicles_controller.dart server/test/usecases/vehicles_test.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Slice 1 remains open for review and requires explicit approval before slice 2.
+
+### 2026-11-22 — Slice 1 conflict handling follow-up, awaiting review
+
+The vehicle DAO raises `DuplicateVehicleId` for a unique violation on `vehicles_pkey`. The controller catches that exception and returns `conflict()`.
+
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/vehicles_test.dart --reporter expanded` — all 22 tests passed against PostgreSQL.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-server` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed server/lib/src/vehicles/vehicles_controller.dart server/lib/src/vehicles/vehicles_dao.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Next action is review of slice 1.
+
+### 2026-11-22 — Slice 1 exception naming follow-up, awaiting review
+
+Moved the exception to `server/lib/src/db/duplicate_id.dart` and renamed it `DuplicateId`. Vehicle creation still maps a `vehicles_pkey` violation to `409`.
+
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/vehicles_test.dart --reporter expanded` — all 22 tests passed against PostgreSQL.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-server` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed server/lib/src/db/duplicate_id.dart server/lib/src/vehicles/{vehicles_controller,vehicles_dao}.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Next action is review of slice 1.
+
+### 2026-11-22 — Slice 1 approved
+
+The user approved slice 1 and authorized work on slice 2.
