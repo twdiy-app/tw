@@ -30,6 +30,81 @@ void main() {
     expect(await client.listServices(vehicle.id), isEmpty);
   });
 
+  test('persist an explicit service ID and return it in lowercase', () async {
+    final id = 'a${const Uuid().v4().substring(1)}';
+    final created = await client.createService(
+      vehicle.id.toUpperCase(),
+      id: id.toUpperCase(),
+      date: serviceDate,
+      odometer: 150,
+      details: 'Oil change',
+    );
+
+    expect(created.id, id);
+    expect(created.vehicleId, vehicle.id);
+    final listed = (await client.listServices(vehicle.id)).single;
+    expect(listed.id, id);
+    expect(listed.vehicleId, vehicle.id);
+    expect(listed.date, serviceDate);
+    expect(listed.odometer, 150);
+    expect(listed.details, 'Oil change');
+  });
+
+  test('reject malformed and non-v4 service and vehicle IDs', () async {
+    for (final id in ['not-a-uuid', const Uuid().v7()]) {
+      await expectLater(
+        client.createService(vehicle.id, id: id, date: serviceDate, odometer: 150),
+        throwsStatusCode(400),
+      );
+      await expectLater(
+        client.createService(id, date: serviceDate, odometer: 150),
+        throwsStatusCode(400),
+      );
+    }
+    expect(await client.listServices(vehicle.id), isEmpty);
+  });
+
+  test('explicit IDs preserve service date and odometer validation', () async {
+    final existing = await createService();
+    final id = const Uuid().v4();
+    await expectLater(
+      client.createService(vehicle.id, id: id, date: DateTime(2019), odometer: 100),
+      throwsStatusCode(400),
+    );
+    await expectLater(
+      client.createService(vehicle.id, id: id, date: DateTime(2024, 1, 16), odometer: 100),
+      throwsStatusCode(400),
+    );
+    expect((await client.listServices(vehicle.id)).single.id, existing.id);
+  });
+
+  test('duplicate service IDs return a generic conflict for accessible parents', () async {
+    final other = await harness.login();
+    final otherVehicle = await other.createVehicle(name: 'Corolla', manufactureDate: manufactured);
+    final id = const Uuid().v4();
+    await client.createService(vehicle.id, id: id, date: serviceDate, odometer: 150);
+
+    for (final (writer, parentId) in [(client, vehicle.id), (other, otherVehicle.id)]) {
+      await expectLater(
+        writer.createService(parentId, id: id, date: serviceDate, odometer: 200),
+        throwsA(
+          isA<RequestFailure>()
+              .having((failure) => failure.rawResponse.httpResponse.statusCode, 'status code', 409)
+              .having((failure) => failure.rawResponse.document, 'document', isNull),
+        ),
+      );
+    }
+    for (final parentId in [vehicle.id, const Uuid().v4()]) {
+      await expectLater(
+        other.createService(parentId, id: id, date: serviceDate, odometer: 200),
+        throwsStatusCode(404),
+      );
+    }
+    await expectLater(other.listServices(vehicle.id), throwsStatusCode(404));
+    expect(await other.listServices(otherVehicle.id), isEmpty);
+    expect((await client.listServices(vehicle.id)).single.odometer, 150);
+  });
+
   test('list services includes their operations when requested', () async {
     final service = await createService();
     final emptyService = await createService();

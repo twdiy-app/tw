@@ -234,16 +234,29 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
 
   Future<Service> createService(
     String vehicleId, {
+    String? id,
     required DateTime date,
     required int odometer,
     String details = '',
   }) async {
-    final response = await _jsonApi.createNew(
-      ResourceType.services,
-      one: {'vehicle': Identifier(ResourceType.vehicles, vehicleId)},
-      attributes: {'date': _date(date), 'odometer': odometer, 'details': details},
-    );
-    return response.resource.toService();
+    final one = {'vehicle': Identifier(ResourceType.vehicles, vehicleId)};
+    final attributes = {'date': _date(date), 'odometer': odometer, 'details': details};
+    final resource = id == null
+        ? (await _jsonApi.createNew(
+            ResourceType.services,
+            one: one,
+            attributes: attributes,
+          )).resource
+        : (await _jsonApi.create(
+            ResourceType.services,
+            id,
+            one: one,
+            attributes: attributes,
+          )).resource;
+    if (resource == null) {
+      throw InvalidResponse('Missing created service');
+    }
+    return resource.toService();
   }
 
   Future<Service?> updateService(

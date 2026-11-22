@@ -16,11 +16,11 @@ Use this file as the implementation brief and progress tracker. Keep the current
 
 Use the statuses **pending**, **in progress**, **awaiting review**, **approved**, and **blocked**. Mark a verified slice **awaiting review** when you hand it back. Check its box and mark it **approved** only after explicit approval. If verification is blocked, record the reason and stop on that slice. Keep any changes to the plan visible in this file so another session can resume from it.
 
-**Current slice** — 3, pending.
+**Current slice** — 4, pending.
 
 - [x] 1. Vehicle create API (**approved**)
 - [x] 2. Schedule create API (**approved**)
-- [ ] 3. Service create API
+- [x] 3. Service create API (**approved**)
 - [ ] 4. Operation create API
 - [ ] 5. Vehicle form IDs
 - [ ] 6. Schedule form IDs
@@ -186,3 +186,29 @@ No slice verification blockers. No running app was connected for hot reload. Nex
 ### 2026-11-22 — Slice 2 approved
 
 The user approved slice 2 and authorized work on slice 3.
+
+### 2026-11-22 — Slice 3, awaiting review
+
+Slice 2 was committed as `4881b71` (`Support client-generated schedule IDs`) before work on slice 3. Service creation now uses `RoutingClient.create` for explicit IDs and `createNew` for server-assigned IDs. The server validates explicit service IDs and vehicle relationship IDs as hyphenated UUID v4 before PostgreSQL casts, accepts mixed case, and returns the stored lowercase IDs. The service insert maps a uniqueness violation on the services table to `DuplicateId` and the controller returns a generic `409`. Valid v4 IDs for missing or foreign parents still return `404`. Date and odometer validation still runs in the existing transaction.
+
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/services_test.dart --reporter expanded` — the baseline passed 36 tests. The added tests initially failed to compile without the client parameter. All 40 passed after the client and server changes.
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/services_test.dart --reporter expanded --name 'persist an explicit service ID|reject malformed and non-v4 service|explicit IDs preserve service|duplicate service IDs'` — with the client change alone, the uppercase ID and domain validation tests passed. The malformed ID and duplicate ID tests failed on `500` responses.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test-server` — all 180 tests passed against PostgreSQL.
+- `make -k DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-app analyze-shared analyze-server test-shared` — app and server analysis passed and all 3 shared tests passed. Shared analysis exited with the existing `unused_import` warning at `shared/lib/src/model/user.dart:1`.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed shared/lib/src/api/client/tw_api_client.dart server/lib/src/services/services_controller.dart server/lib/src/services/services_dao.dart server/test/usecases/services_test.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Next action is review of slice 3. Start slice 4 only after explicit approval.
+
+### 2026-11-22 — Slice 3 uniqueness handling follow-up, awaiting review
+
+The service DAO maps any `UniqueViolationException` from the insert to `DuplicateId`. The controller returns a generic `409`.
+
+- From `server`, `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart test test/usecases/services_test.dart --reporter expanded` — all 40 tests passed against PostgreSQL.
+- `make DART=/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart analyze-server` — no issues found.
+- `/Users/f3ath/bin/flutter/bin/cache/dart-sdk/bin/dart format --output=none --set-exit-if-changed server/lib/src/services/services_dao.dart` and `git diff --check` — passed.
+
+No slice verification blockers. No running app was connected for hot reload. Next action is review of slice 3.
+
+### 2026-11-22 — Slice 3 approved
+
+The user approved slice 3 and authorized work on slice 4.

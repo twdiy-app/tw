@@ -3,6 +3,7 @@ import 'package:json_api/document.dart';
 import 'package:json_api/routing.dart';
 import 'package:json_api/server.dart';
 import 'package:server/src/auth/request_ext.dart';
+import 'package:server/src/db/duplicate_id.dart';
 import 'package:server/src/db/invalid_record.dart';
 import 'package:server/src/json_api/base_controller.dart';
 import 'package:server/src/services/service_resource.dart';
@@ -10,6 +11,7 @@ import 'package:server/src/services/operations_dao.dart';
 import 'package:server/src/services/operation_resource.dart';
 import 'package:server/src/services/services_dao.dart';
 import 'package:server/src/validation/date.dart';
+import 'package:server/src/validation/uuid.dart';
 import 'package:shared/time.dart';
 import 'package:uuid/uuid.dart';
 
@@ -27,22 +29,30 @@ class ServicesController(
     CollectionTarget target,
     NewResource newResource,
   ) async {
+    final id = newResource.id;
+    if (id != null && !isUuidV4(id)) {
+      return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid ID')]));
+    }
     final resource = newResource.toResource(_uuid.v4);
     final input = _parseInput(resource.attributes);
     if (input == null) return badRequest();
     final vehicle = resource.one('vehicle');
     if (vehicle == null || vehicle.isEmpty) return badRequest();
+    final vehicleId = vehicle.single.id;
+    if (!isUuidV4(vehicleId)) return badRequest();
     final ServiceRecord? service;
     try {
       service = await _ownedServices(request.userId).create(
         id: resource.id,
-        vehicleId: vehicle.single.id,
+        vehicleId: vehicleId,
         date: input.date,
         odometer: input.odometer,
         details: input.details ?? '',
       );
     } on InvalidRecord {
       return badRequest();
+    } on DuplicateId {
+      return conflict();
     }
     if (service == null) return notFound();
 

@@ -1,5 +1,6 @@
 import 'package:postgres/postgres.dart';
 import 'package:server/src/db/database.dart';
+import 'package:server/src/db/duplicate_id.dart';
 import 'package:server/src/db/invalid_record.dart';
 import 'package:shared/time.dart';
 
@@ -14,23 +15,28 @@ class ServicesDAO(final ScopedDatabase _database, {final Now _now = DateTime.now
     if (!await _validate(session, vehicleId: vehicleId, date: date, odometer: odometer)) {
       return null;
     }
-    final rows = await session.execute(
-      Sql.named('''
+    final Result rows;
+    try {
+      rows = await session.execute(
+        Sql.named('''
 INSERT INTO services (id, owner_id, vehicle_id, date, odometer, details, created_at, updated_at)
 SELECT @id:uuid, owner_id, id, @date:date, @odometer:int4, @details:text, @now:timestamp, @now:timestamp
 FROM vehicles
 WHERE id = @vehicle_id:uuid
 RETURNING *
 '''),
-      parameters: {
-        'id': id,
-        'vehicle_id': vehicleId,
-        'date': date,
-        'odometer': odometer,
-        'details': details,
-        'now': _now(),
-      },
-    );
+        parameters: {
+          'id': id,
+          'vehicle_id': vehicleId,
+          'date': date,
+          'odometer': odometer,
+          'details': details,
+          'now': _now(),
+        },
+      );
+    } on UniqueViolationException {
+      throw DuplicateId();
+    }
     return rows.isEmpty ? null : ServiceRecord.fromMap(rows.single.toColumnMap());
   });
 
