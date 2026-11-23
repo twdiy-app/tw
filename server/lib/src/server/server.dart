@@ -124,6 +124,11 @@ class Server(
         if (userId != null) {
           rq.httpRequest.userId = userId;
         }
+
+        if (rq case CreateResourceRequest(newResource: NewResource(id: final id?))
+            when !ResourceId.isValid(id)) {
+          return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid ID')]));
+        }
         return null;
       },
     );

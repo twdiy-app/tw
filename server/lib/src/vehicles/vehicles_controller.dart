@@ -35,10 +35,6 @@ class VehiclesController(
 
   @override
   Future<Response> createResource(Request request, Target target, NewResource newResource) async {
-    final id = newResource.id;
-    if (id != null && !ResourceId.isValid(id)) {
-      return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid ID')]));
-    }
     final resource = newResource.toResource(ResourceId.generate);
     final attributes = resource.attributes;
     final name = _parseName(attributes['name']);
@@ -122,34 +118,41 @@ class VehiclesController(
   }
 
   @override
-  Future<Response> fetchRelated(Request request, RelatedTarget target) async {
-    if (target.relationship != 'schedule' && target.relationship != 'service') return notFound();
+  Future<Response> fetchRelated(Request request, RelatedTarget target) async =>
+      switch (target.relationship) {
+        'schedule' => _fetchSchedules(request, target.id),
+        'service' => _fetchServices(request, target.id),
+        _ => notFound(),
+      };
 
-    final include = Include.fromUri(request.uri);
-    final emptyInclude = include.length == 1 && include.single.isEmpty;
-    if (include.isNotEmpty &&
-        (target.relationship != 'service' ||
-            (!emptyInclude && include.any((path) => path != 'operations')))) {
-      return badRequest();
-    }
-
-    final vehicle = await _ownedVehicles(request.userId).fetchById(id: target.id);
+  Future<Response> _fetchSchedules(Request request, String vehicleId) async {
+    if (Include.fromUri(request.uri).isNotEmpty) return badRequest();
+    final userId = request.userId;
+    final vehicle = await _ownedVehicles(userId).fetchById(id: vehicleId);
     if (vehicle == null) return notFound();
 
-    if (target.relationship == 'service') {
-      final services = await _ownedServices(request.userId).fetchByVehicleId(vehicleId: target.id);
-      if (include.isNotEmpty) {
-        final operations = emptyInclude
-            ? null
-            : await _ownedOperations(request.userId)
-                  .fetchByServiceIds(services.map((service) => service.id).toList());
-        return ok(ServicesWithOperationsDocument(services, operations));
-      }
+    final schedules = await _ownedSchedules(userId).fetchByVehicleId(vehicleId: vehicleId);
+    return ok(ScheduleResource.collection(schedules));
+  }
+
+  Future<Response> _fetchServices(Request request, String vehicleId) async {
+    final include = Include.fromUri(request.uri);
+    final emptyInclude = include.length == 1 && include.single.isEmpty;
+    if (!emptyInclude && include.any((path) => path != 'operations')) return badRequest();
+
+    final userId = request.userId;
+    final vehicle = await _ownedVehicles(userId).fetchById(id: vehicleId);
+    if (vehicle == null) return notFound();
+
+    final services = await _ownedServices(userId).fetchByVehicleId(vehicleId: vehicleId);
+    if (include.isEmpty) {
       return ok(OutboundDataDocument.collection(services.map(ServiceResource.new)));
     }
-
-    final schedules = await _ownedSchedules(request.userId).fetchByVehicleId(vehicleId: target.id);
-    return ok(ScheduleResource.collection(schedules));
+    final operations = emptyInclude
+        ? null
+        : await _ownedOperations(userId)
+              .fetchByServiceIds(services.map((service) => service.id).toList());
+    return ok(ServicesWithOperationsDocument(services, operations));
   }
 
   static String? _parseName(Object? value) =>

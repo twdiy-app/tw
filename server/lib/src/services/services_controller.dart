@@ -26,10 +26,6 @@ class ServicesController(
     CollectionTarget target,
     NewResource newResource,
   ) async {
-    final id = newResource.id;
-    if (id != null && !ResourceId.isValid(id)) {
-      return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid ID')]));
-    }
     final resource = newResource.toResource(ResourceId.generate);
     final input = _parseInput(resource.attributes);
     if (input == null) return badRequest();

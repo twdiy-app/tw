@@ -19,10 +19,6 @@ class OperationsController(final OperationsDAOProvider _ownedOperations, final U
     CollectionTarget target,
     NewResource newResource,
   ) async {
-    final id = newResource.id;
-    if (id != null && !ResourceId.isValid(id)) {
-      return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid ID')]));
-    }
     final resource = newResource.toResource(ResourceId.generate);
     final service = resource.one('service');
     if (service == null || service.isEmpty || service.single.type != ResourceType.services) {

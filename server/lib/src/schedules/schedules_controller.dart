@@ -23,10 +23,6 @@ class SchedulesController(final SchedulesTDAOProvider _ownedSchedules, final Uri
     CollectionTarget target,
     NewResource newResource,
   ) async {
-    final id = newResource.id;
-    if (id != null && !ResourceId.isValid(id)) {
-      return badRequest(OutboundErrorDocument([ErrorObject(title: 'Invalid ID')]));
-    }
     final resource = newResource.toResource(ResourceId.generate);
     final attributes = {'details': '', 'is_archived': false, ...resource.attributes};
     if (!_isValid(attributes)) return badRequest();
