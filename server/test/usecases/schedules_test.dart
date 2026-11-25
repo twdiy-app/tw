@@ -99,66 +99,6 @@ void main() {
     expect((await client.listSchedules(vehicle.id)).single.name, 'Oil');
   });
 
-  test('schedules return their latest linked service', () async {
-    final oil = await createSchedule();
-    final tires = await client.createSchedule(vehicle.id, name: 'Tires', intervalMonths: 12);
-    final brakes = await client.createSchedule(vehicle.id, name: 'Brakes', intervalMonths: 12);
-    expect(oil.lastService, isNull);
-
-    final latest = await client.createService(
-      vehicle.id,
-      date: CalendarDate(2024, 6),
-      odometer: 25000,
-      details: 'Spring maintenance',
-    );
-    final earlierThatDay = await client.createService(
-      vehicle.id,
-      date: latest.date,
-      odometer: 24900,
-    );
-    final older = await client.createService(vehicle.id, date: CalendarDate(2024), odometer: 20000);
-    final unrelated = await client.createService(
-      vehicle.id,
-      date: CalendarDate(2024, 7),
-      odometer: 26000,
-    );
-    await client.createOperation(latest.id, scheduleId: oil.id);
-    await client.createOperation(latest.id, scheduleId: tires.id);
-    final earlierOperation = await client.createOperation(earlierThatDay.id, scheduleId: oil.id);
-    await client.createOperation(older.id, scheduleId: oil.id);
-    await client.createOperation(unrelated.id, name: oil.name);
-
-    Future<Map<String, Service?>> lastServices() async => {
-      for (final schedule in await client.listSchedules(vehicle.id))
-        schedule.id: schedule.lastService,
-    };
-
-    final listed = await lastServices();
-    expect(listed[oil.id]?.id, latest.id);
-    expect(listed[oil.id]?.date, latest.date);
-    expect(listed[oil.id]?.odometer, latest.odometer);
-    expect(listed[oil.id]?.details, latest.details);
-    expect(listed[tires.id]?.id, latest.id);
-    expect(listed[brakes.id], isNull);
-
-    final updated = await client.updateSchedule(
-      oil.id,
-      name: oil.name,
-      intervalDistance: oil.intervalDistance,
-      intervalMonths: oil.intervalMonths,
-      isArchived: true,
-    );
-    expect(updated?.lastService?.id, latest.id);
-
-    await client.deleteService(latest.id);
-    final afterDeletion = await lastServices();
-    expect(afterDeletion[oil.id]?.id, earlierThatDay.id);
-    expect(afterDeletion[tires.id], isNull);
-
-    await client.deleteOperation(earlierOperation.id);
-    expect((await lastServices())[oil.id]?.id, older.id);
-  });
-
   const intervals = <({String label, int? distance, int? months})>[
     (label: 'distance only', distance: 5000, months: null),
     (label: 'time only', distance: null, months: 6),

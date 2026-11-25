@@ -97,7 +97,6 @@ void main() {
     expect((await client.listVehicles()).map((vehicle) => vehicle.id), contains(vehicleId));
     final listedSchedule = (await client.listSchedules(vehicleId)).single;
     expect(listedSchedule.id, scheduleId);
-    expect(listedSchedule.lastService?.id, serviceId);
     final listedService = (await client.listServices(vehicleId, includeOperations: true)).single;
     expect(listedService.id, serviceId);
     expect(

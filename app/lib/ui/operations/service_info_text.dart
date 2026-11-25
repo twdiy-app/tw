@@ -6,8 +6,6 @@ class const ServiceInfoText({
   required final Service service,
   required final MileageUnit mileageUnit,
   final TextStyle? style,
-  final String prefix = '',
-  final bool wrap = false,
 }) extends StatelessWidget {
   static const serviceInfoTextKey = ValueKey('operations-service-date');
 
@@ -18,11 +16,11 @@ class const ServiceInfoText({
     final odometer = localizations.formatDecimal(service.odometer);
 
     return Text(
-      '$prefix$date at $odometer ${mileageUnit.name}',
+      '$date at $odometer ${mileageUnit.name}',
       key: serviceInfoTextKey,
       style: style,
-      maxLines: wrap ? null : 1,
-      overflow: wrap ? null : TextOverflow.ellipsis,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     );
   }
 }

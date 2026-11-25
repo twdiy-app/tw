@@ -38,7 +38,7 @@ extension ModelResource on Resource {
     operations: operations,
   );
 
-  Schedule toSchedule({Map<String, Service> servicesById = const {}}) => Schedule(
+  Schedule toSchedule() => Schedule(
     id: id,
     vehicleId: relationships['vehicle']!.single.id,
     name: attributes['name'] as String,
@@ -46,7 +46,6 @@ extension ModelResource on Resource {
     intervalMonths: attributes['interval_months'] as int?,
     details: attributes['details'] as String,
     isArchived: attributes['is_archived'] as bool? ?? false,
-    lastService: servicesById[one('last_service')?.identifier?.id],
   );
 
   Operation toOperation() => Operation(

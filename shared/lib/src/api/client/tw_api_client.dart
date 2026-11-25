@@ -132,10 +132,7 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
       vehicleId,
       'schedule',
     );
-    final servicesById = _servicesById(response.included);
-    return response.collection
-        .map((resource) => resource.toSchedule(servicesById: servicesById))
-        .toList();
+    return response.collection.map((resource) => resource.toSchedule()).toList();
   }
 
   Future<Schedule> createSchedule(
@@ -164,14 +161,14 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
       if (resource == null) {
         throw InvalidResponse('Missing created schedule');
       }
-      return resource.toSchedule(servicesById: _servicesById(response.included));
+      return resource.toSchedule();
     }
     final response = await _jsonApi.createNew(
       ResourceType.schedules,
       one: one,
       attributes: attributes,
     );
-    return response.resource.toSchedule(servicesById: _servicesById(response.included));
+    return response.resource.toSchedule();
   }
 
   Future<Schedule?> updateSchedule(
@@ -193,17 +190,12 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
         'is_archived': ?isArchived,
       },
     );
-    return response.resource?.toSchedule(servicesById: _servicesById(response.included));
+    return response.resource?.toSchedule();
   }
 
   Future<void> deleteSchedule(String scheduleId) async {
     await _jsonApi.deleteResource(ResourceType.schedules, scheduleId);
   }
-
-  static Map<String, Service> _servicesById(Iterable<Resource> included) => {
-    for (final resource in included)
-      if (resource.type == ResourceType.services) resource.id: resource.toService(),
-  };
 
   // Services
 

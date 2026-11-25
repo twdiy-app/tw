@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:shared/model.dart';
-import 'package:shared/time.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/schedules/schedule_screen.dart';
@@ -13,36 +12,6 @@ import '../../robots.dart';
 
 void main() {
   group('ScheduleScreen', () {
-    for (final (vehicle, unit) in [(samples.santaFe, 'km'), (samples.fourRunner, 'mi')]) {
-      testWidgets('shows the last service date and odometer in $unit', (tester) async {
-        final schedule = Schedule(
-          id: 'inspection',
-          vehicleId: vehicle.id,
-          name: 'Inspection',
-          intervalDistance: null,
-          intervalMonths: 6,
-          details: '',
-          lastService: Service(
-            'service',
-            vehicleId: vehicle.id,
-            date: CalendarDate(2026, 10, 15),
-            odometer: 45000,
-            details: '',
-          ),
-        );
-        final harness = Harness(vehicle: vehicle, initialSchedules: [schedule]);
-        await harness.pumpLoadedScreen(tester);
-
-        final card = find.byKey(ScheduleScreen.scheduleKey(schedule.id));
-        final localizations = MaterialLocalizations.of(tester.element(card));
-        final date = localizations.formatShortDate(DateTime(2026, 10, 15));
-        expect(
-          find.descendant(of: card, matching: find.text('Last service: $date at 45,000 $unit')),
-          findsOneWidget,
-        );
-      });
-    }
-
     testWidgets('shows only the selected vehicle schedules after loading', (tester) async {
       final harness = Harness(vehicle: samples.santaFe, initialSchedules: samples.sampleSchedules);
       final pending = harness.repo.pauseNextList();
@@ -58,7 +27,6 @@ void main() {
       expect(find.byKey(ScheduleScreen.loadingIndicatorKey), findsNothing);
       expectSchedulesVisible([samples.oilChange]);
       expect(find.text('Every 10,000 km / 12 mo'), findsOneWidget);
-      expect(find.text('Never done'), findsOneWidget);
       expect(find.text(samples.tireRotation.name), findsNothing);
     });
 
