@@ -25,7 +25,7 @@ class TestHarness() {
     instanceType: 'test',
   );
 
-  late final Server _server = Server(_config, log: SinkLog(stderr));
+  late final Server _server = Server(_config, log: SinkLog(stderr, minLevel: .error));
 
   Future<void> startServer() => _server.start();
 

@@ -30,7 +30,7 @@ class VehiclesController(
   @override
   Future<Response> fetchCollection(Request request, Target target) async {
     final vehicles = await _ownedVehicles(request.userId).fetchAll();
-    return ok(OutboundDataDocument.collection(vehicles.map(VehicleResource.new)));
+    return ok(OutboundDataDocument.collection(vehicles.map( VehicleResource.new)));
   }
 
   @override
@@ -128,8 +128,7 @@ class VehiclesController(
   Future<Response> _fetchSchedules(Request request, String vehicleId) async {
     if (Include.fromUri(request.uri).isNotEmpty) return badRequest();
     final userId = request.userId;
-    final vehicle = await _ownedVehicles(userId).fetchById(id: vehicleId);
-    if (vehicle == null) return notFound();
+    if (!await _ownedVehicles(userId).existsById(id: vehicleId)) return notFound();
 
     final schedules = await _ownedSchedules(userId).fetchByVehicleId(vehicleId: vehicleId);
     return ok(ScheduleResource.collection(schedules));
@@ -141,8 +140,7 @@ class VehiclesController(
     if (!emptyInclude && include.any((path) => path != 'operations')) return badRequest();
 
     final userId = request.userId;
-    final vehicle = await _ownedVehicles(userId).fetchById(id: vehicleId);
-    if (vehicle == null) return notFound();
+    if (!await _ownedVehicles(userId).existsById(id: vehicleId)) return notFound();
 
     final services = await _ownedServices(userId).fetchByVehicleId(vehicleId: vehicleId);
     if (include.isEmpty) {

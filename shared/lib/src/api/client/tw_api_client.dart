@@ -4,6 +4,7 @@ import 'package:json_api/document.dart';
 import 'package:json_api/query.dart';
 import 'package:json_api/routing.dart';
 import 'package:shared/api.dart';
+import 'package:shared/time.dart';
 
 class TwApiClient(UriDesign urlDesign, Handler handler) {
   this {
@@ -81,7 +82,7 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
   }) async {
     final attributes = {
       'name': name,
-      'manufacture_date': _date(manufactureDate),
+      'manufacture_date': manufactureDate.toIsoDateString(),
       'mileage_unit': mileageUnit.name,
     };
     final resource = id == null
@@ -113,7 +114,7 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
       attributes: {
         'name': ?name,
         'mileage_unit': ?mileageUnit?.name,
-        if (manufactureDate != null) 'manufacture_date': _date(manufactureDate),
+        if (manufactureDate != null) 'manufacture_date': manufactureDate.toIsoDateString(),
       },
     );
     return response.resource?.toVehicle();
@@ -240,7 +241,7 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
     String details = '',
   }) async {
     final one = {'vehicle': Identifier(ResourceType.vehicles, vehicleId)};
-    final attributes = {'date': _date(date), 'odometer': odometer, 'details': details};
+    final attributes = {'date': date.toIsoDateString(), 'odometer': odometer, 'details': details};
     final resource = id == null
         ? (await _jsonApi.createNew(
             ResourceType.services,
@@ -268,7 +269,7 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
     final response = await _jsonApi.updateResource(
       ResourceType.services,
       serviceId,
-      attributes: {'date': _date(date), 'odometer': odometer, 'details': ?details},
+      attributes: {'date': date.toIsoDateString(), 'odometer': odometer, 'details': ?details},
     );
     return response.resource?.toService();
   }
@@ -342,8 +343,6 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
     }
     return inner(request);
   };
-
-  String _date(DateTime date) => date.toIso8601String().split('T').first;
 }
 
 class InvalidResponse(final String message) implements Exception;

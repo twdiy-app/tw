@@ -10,6 +10,14 @@ extension ModelResource on Resource {
         tryParseDate(attributes['manufacture_date']) ??
         (throw const FormatException('Invalid manufacture_date')),
     mileageUnit: MileageUnit.values.byName(attributes['mileage_unit'] as String),
+    odometer: switch (attributes['odometer']) {
+      null => null,
+      {'value': final int value && >= 0, 'date': final String date} => Odometer(
+        date: tryParseDate(date) ?? (throw const FormatException('Invalid odometer date')),
+        value: value,
+      ),
+      _ => throw const FormatException('Invalid odometer'),
+    },
   );
 
   User toUser() =>

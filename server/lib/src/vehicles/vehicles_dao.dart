@@ -2,6 +2,7 @@ import 'package:postgres/postgres.dart';
 import 'package:server/src/db/database.dart';
 import 'package:server/src/db/duplicate_id.dart';
 import 'package:server/src/db/invalid_record.dart';
+import 'package:server/src/services/services_dao.dart';
 import 'package:shared/time.dart';
 import 'package:shared/api.dart' show MileageUnit;
 
@@ -37,9 +38,18 @@ RETURNING id, name, owner_id, manufacture_date, mileage_unit
   Future<List<VehicleRecord>> fetchAll() async {
     final rows = await _database.execute(
       Sql.named('''
-SELECT id, name, owner_id, manufacture_date, mileage_unit
-FROM vehicles
-ORDER BY created_at
+SELECT vehicle.id, vehicle.name, vehicle.owner_id, vehicle.manufacture_date, vehicle.mileage_unit,
+       last_service.id AS last_service_id, last_service.date AS last_service_date,
+       last_service.odometer AS last_service_odometer, last_service.details AS last_service_details
+FROM vehicles AS vehicle
+LEFT JOIN LATERAL (
+    SELECT service.id, service.date, service.odometer, service.details
+    FROM services AS service
+    WHERE service.vehicle_id = vehicle.id
+    ORDER BY service.date DESC, service.odometer DESC, service.created_at DESC, service.id DESC
+    LIMIT 1
+) AS last_service ON TRUE
+ORDER BY vehicle.created_at
 '''),
     );
     return rows.map(VehicleRecord.fromRow).toList();
@@ -58,6 +68,20 @@ WHERE id = @id:uuid
       return null;
     }
     return VehicleRecord.fromRow(rows.single);
+  }
+
+  Future<bool> existsById({required String id}) async {
+    final rows = await _database.execute(
+      Sql.named('''
+SELECT EXISTS (
+  SELECT 1
+  FROM vehicles
+  WHERE id = @id:uuid
+)
+'''),
+      parameters: {'id': id},
+    );
+    return rows.single.single as bool;
   }
 
   Future<VehicleRecord?> update({
@@ -132,14 +156,27 @@ class const VehicleRecord({
   required final String ownerId,
   required final DateTime manufactureDate,
   required final MileageUnit mileageUnit,
+  final ServiceRecord? lastService,
 }) {
-  static VehicleRecord fromRow(ResultRow row) => VehicleRecord(
-    id: row[0] as String,
-    name: row[1] as String,
-    ownerId: row[2] as String,
-    manufactureDate: dateOnly(row[3] as DateTime),
-    mileageUnit: MileageUnit.values.byName(row[4] as String),
-  );
+  static VehicleRecord fromRow(ResultRow row) {
+    final columns = row.toColumnMap();
+    return VehicleRecord(
+      id: columns['id'] as String,
+      name: columns['name'] as String,
+      ownerId: columns['owner_id'] as String,
+      manufactureDate: dateOnly(columns['manufacture_date'] as DateTime),
+      mileageUnit: MileageUnit.values.byName(columns['mileage_unit'] as String),
+      lastService: columns['last_service_id'] == null
+          ? null
+          : ServiceRecord.fromMap({
+              'id': columns['last_service_id'],
+              'vehicle_id': columns['id'],
+              'date': columns['last_service_date'],
+              'odometer': columns['last_service_odometer'],
+              'details': columns['last_service_details'],
+            }),
+    );
+  }
 }
 
 typedef VehiclesTDAOProvider = VehiclesDAO Function(String ownerId);

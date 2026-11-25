@@ -1,4 +1,8 @@
+import 'dart:convert';
+
+import 'package:http_interop/http_interop.dart';
 import 'package:json_api/client.dart' show RequestFailure;
+import 'package:json_api/routing.dart';
 import 'package:shared/api.dart';
 import 'package:shared/resource_id.dart';
 import 'package:test/test.dart';
@@ -33,6 +37,49 @@ void main() {
     final client = await harness.login();
     expect(await client.listVehicles(), isEmpty);
   });
+
+  test(
+    'listing vehicles includes the last service relationship and odometer when available',
+    () async {
+      final client = await harness.login();
+      final serviced = await client.createVehicle(name: 'Civic', manufactureDate: manufactured);
+      final unserviced = await client.createVehicle(name: 'Corolla', manufactureDate: manufactured);
+      final service = await client.createService(
+        serviced.id,
+        date: DateTime(2021),
+        odometer: 100,
+        details: 'Oil change',
+      );
+
+      late Map<String, Object?> document;
+      final inspectingClient = TwApiClient(StandardUriDesign(Uri(path: '/api/v0')), (
+        request,
+      ) async {
+        final response = await harness.handler(request);
+        final body = await utf8.decodeStream(response.body.bytes);
+        document = jsonDecode(body) as Map<String, Object?>;
+        return Response(response.statusCode, Body.text(body), response.headers);
+      })..token = client.token;
+
+      await inspectingClient.listVehicles();
+      final vehicles = (document['data'] as List<Object?>).cast<Map<String, Object?>>();
+      final servicedResource = vehicles.singleWhere((vehicle) => vehicle['id'] == serviced.id);
+      final unservicedResource = vehicles.singleWhere((vehicle) => vehicle['id'] == unserviced.id);
+      expect(servicedResource['relationships'], {
+        'last_service': {
+          'data': {'type': ResourceType.services, 'id': service.id},
+        },
+      });
+      expect(unservicedResource['relationships'], isNull);
+      expect(
+        servicedResource['attributes'],
+        containsPair('odometer', {'value': 100, 'date': '2021-01-01'}),
+      );
+      final unservicedAttributes = unservicedResource['attributes'] as Map<String, Object?>;
+      expect(unservicedAttributes.containsKey('odometer'), isFalse);
+      expect(document.containsKey('included'), isFalse);
+    },
+  );
 
   for (final unit in MileageUnit.values) {
     test('create, fetch, and list a vehicle measured in ${unit.name}', () async {
