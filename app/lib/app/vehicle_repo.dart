@@ -1,4 +1,5 @@
 import 'package:shared/model.dart';
+import 'package:shared/time.dart';
 
 abstract interface class VehicleRepo {
   Future<List<Vehicle>> list();
@@ -6,14 +7,14 @@ abstract interface class VehicleRepo {
   Future<void> create({
     required String id,
     required String name,
-    required DateTime manufactureDate,
+    required CalendarDate manufactureDate,
     required MileageUnit mileageUnit,
   });
 
   Future<void> update(
     String id, {
     required String name,
-    required DateTime manufactureDate,
+    required CalendarDate manufactureDate,
     MileageUnit? mileageUnit,
   });
 

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:shared/model.dart';
+import 'package:shared/time.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/schedules/schedule_screen.dart';
@@ -24,7 +25,7 @@ void main() {
           lastService: Service(
             'service',
             vehicleId: vehicle.id,
-            date: DateTime(2026, 10, 15),
+            date: CalendarDate(2026, 10, 15),
             odometer: 45000,
             details: '',
           ),

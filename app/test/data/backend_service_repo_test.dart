@@ -9,6 +9,7 @@ import 'package:http_interop_http/http_interop_http.dart';
 import 'package:json_api/client.dart' show RequestFailure;
 import 'package:json_api/routing.dart';
 import 'package:shared/api.dart';
+import 'package:shared/time.dart';
 
 void main() {
   for (final status in [409, 503]) {
@@ -42,7 +43,7 @@ void main() {
       final repo = BackendServiceRepo(client);
 
       await expectLater(
-        repo.create(vehicleId, id: id, date: DateTime(2026), odometer: 42),
+        repo.create(vehicleId, id: id, date: CalendarDate(2026), odometer: 42),
         throwsA(status == 409 ? isA<CreateConflict>() : isA<RequestFailure>()),
       );
     });

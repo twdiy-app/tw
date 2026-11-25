@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
+import 'package:shared/time.dart';
 
 class const VehicleCard({
   super.key,
   required final Vehicle vehicle,
-  required final DateTime now,
+  required final CalendarDate asOf,
   required final ValueChanged<VehicleAction> onAction,
 }) extends StatelessWidget {
   static ValueKey<String> menuKey(String vehicleId) => ValueKey('menu-$vehicleId');
@@ -13,7 +14,7 @@ class const VehicleCard({
 
   @override
   Widget build(BuildContext context) {
-    final age = vehicle.ageAsOf(now);
+    final age = Age.between(vehicle.manufactureDate, asOf);
     return Card(
       child: Column(
         mainAxisSize: .min,

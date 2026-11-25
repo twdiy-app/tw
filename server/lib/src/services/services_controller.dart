@@ -90,7 +90,9 @@ class ServicesController(
     return noContent();
   }
 
-  ({DateTime date, int odometer, String? details})? _parseInput(Map<String, dynamic> attributes) {
+  ({CalendarDate date, int odometer, String? details})? _parseInput(
+    Map<String, dynamic> attributes,
+  ) {
     final date = parseDate(attributes['date'], now: _now, maxDaysInFuture: 7);
     final odometer = attributes['odometer'];
     final details = attributes['details'];

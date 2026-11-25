@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:shared/model.dart';
+import 'package:shared/time.dart';
 import 'package:app/app/auth_service.dart';
 import 'package:app/app/create_conflict.dart';
 import 'package:app/app/vehicle_repo.dart';
@@ -42,7 +43,7 @@ class InMemoryVehicleRepo({Iterable<Vehicle> initialVehicles = const []}) implem
   Future<void> create({
     required String id,
     required String name,
-    required DateTime manufactureDate,
+    required CalendarDate manufactureDate,
     required MileageUnit mileageUnit,
   }) async {
     createIds.add(id);
@@ -63,7 +64,7 @@ class InMemoryVehicleRepo({Iterable<Vehicle> initialVehicles = const []}) implem
   Future<void> update(
     String id, {
     required String name,
-    required DateTime manufactureDate,
+    required CalendarDate manufactureDate,
     MileageUnit? mileageUnit,
   }) async {
     await _updateGate.wait();
@@ -221,7 +222,7 @@ class InMemoryServiceRepo({Iterable<Service> initialServices = const []}) implem
   Future<Service> create(
     String vehicleId, {
     required String id,
-    required DateTime date,
+    required CalendarDate date,
     required int odometer,
     String details = '',
   }) async {
@@ -242,7 +243,7 @@ class InMemoryServiceRepo({Iterable<Service> initialServices = const []}) implem
   @override
   Future<void> update(
     String serviceId, {
-    required DateTime date,
+    required CalendarDate date,
     required int odometer,
     required String details,
   }) async {

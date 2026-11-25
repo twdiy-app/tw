@@ -8,7 +8,7 @@ class ServicesDAO(final ScopedDatabase _database, {final Now _now = DateTime.now
   Future<ServiceRecord?> create({
     required String id,
     required String vehicleId,
-    required DateTime date,
+    required CalendarDate date,
     required int odometer,
     required String details,
   }) => _database.runTx((session) async {
@@ -28,7 +28,7 @@ RETURNING *
         parameters: {
           'id': id,
           'vehicle_id': vehicleId,
-          'date': date,
+          'date': date.toDateTime(),
           'odometer': odometer,
           'details': details,
           'now': _now(),
@@ -55,7 +55,7 @@ ORDER BY date DESC
 
   Future<ServiceRecord?> update({
     required String id,
-    required DateTime date,
+    required CalendarDate date,
     required int odometer,
     String? details,
   }) => _database.runTx((session) async {
@@ -92,7 +92,7 @@ RETURNING *
       parameters: {
         'id': id,
         'vehicle_id': vehicleId,
-        'date': date,
+        'date': date.toDateTime(),
         'odometer': odometer,
         'details': details,
         'now': _now(),
@@ -104,7 +104,7 @@ RETURNING *
   Future<bool> _validate(
     TxSession session, {
     required String vehicleId,
-    required DateTime date,
+    required CalendarDate date,
     required int odometer,
     String? excludeId,
   }) async {
@@ -118,8 +118,8 @@ FOR UPDATE
       parameters: {'vehicle_id': vehicleId},
     );
     if (vehicles.isEmpty) return false;
-    final manufactured = vehicles.single[0] as DateTime;
-    if (dateOnly(date).isBefore(dateOnly(manufactured))) {
+    final manufactured = CalendarDate.fromDateTime(vehicles.single[0] as DateTime);
+    if (date < manufactured) {
       throw InvalidRecord();
     }
     final invalidNeighbors = await session.execute(
@@ -135,7 +135,7 @@ LIMIT 1
       parameters: {
         'vehicle_id': vehicleId,
         'exclude_id': excludeId,
-        'date': date,
+        'date': date.toDateTime(),
         'odometer': odometer,
       },
     );
@@ -159,14 +159,14 @@ RETURNING id
 class const ServiceRecord({
   required final String id,
   required final String vehicleId,
-  required final DateTime date,
+  required final CalendarDate date,
   required final int odometer,
   required final String details,
 }) {
   static ServiceRecord fromMap(Map<String, dynamic> map) => ServiceRecord(
     id: map['id'] as String,
     vehicleId: map['vehicle_id'] as String,
-    date: dateOnly(map['date'] as DateTime),
+    date: CalendarDate.fromDateTime(map['date'] as DateTime),
     odometer: map['odometer'] as int,
     details: map['details'] as String,
   );

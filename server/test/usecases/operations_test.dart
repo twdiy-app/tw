@@ -1,7 +1,7 @@
 import 'package:shared/api.dart';
+import 'package:shared/time.dart';
 import 'package:json_api/client.dart' show RequestFailure;
 import 'package:shared/resource_id.dart';
-import 'package:shared/time.dart';
 import 'package:test/test.dart';
 
 import 'harness.dart';
@@ -16,8 +16,12 @@ void main() {
   setUp(() async {
     await harness.startServer();
     client = await harness.login();
-    vehicle = await client.createVehicle(name: 'Civic', manufactureDate: DateTime(2020));
-    service = await client.createService(vehicle.id, date: DateTime(2024, 1, 15), odometer: 150);
+    vehicle = await client.createVehicle(name: 'Civic', manufactureDate: CalendarDate(2020));
+    service = await client.createService(
+      vehicle.id,
+      date: CalendarDate(2024, 1, 15),
+      odometer: 150,
+    );
     schedule = await client.createSchedule(
       vehicle.id,
       name: 'Oil',
@@ -54,7 +58,7 @@ void main() {
     final createdVehicle = await client.createVehicle(
       id: vehicleId,
       name: 'Corolla',
-      manufactureDate: DateTime(2020),
+      manufactureDate: CalendarDate(2020),
     );
     final createdSchedule = await client.createSchedule(
       createdVehicle.id,
@@ -65,7 +69,7 @@ void main() {
     final createdService = await client.createService(
       createdVehicle.id,
       id: serviceId,
-      date: DateTime(2024, 1, 15),
+      date: CalendarDate(2024, 1, 15),
       odometer: 150,
     );
     final linked = await client.createOperation(
@@ -124,7 +128,7 @@ void main() {
     final other = await harness.login();
     final otherVehicle = await other.createVehicle(
       name: 'Corolla',
-      manufactureDate: DateTime(2020),
+      manufactureDate: CalendarDate(2020),
     );
     final otherService = await other.createService(
       otherVehicle.id,
@@ -218,7 +222,7 @@ void main() {
   test('list operations only for the selected service', () async {
     final second = await client.createService(
       vehicle.id,
-      date: DateTime(2024, 1, 16),
+      date: CalendarDate(2024, 1, 16),
       odometer: 200,
     );
     final firstOperation = await client.createOperation(service.id, name: 'Replace wipers');
@@ -231,7 +235,7 @@ void main() {
     final first = await client.createOperation(service.id, scheduleId: schedule.id);
     final secondService = await client.createService(
       vehicle.id,
-      date: DateTime(2024, 1, 16),
+      date: CalendarDate(2024, 1, 16),
       odometer: 200,
     );
     final second = await client.createOperation(secondService.id, scheduleId: schedule.id);
@@ -406,7 +410,7 @@ void main() {
     await archive(true);
     final retained = await client.updateOperation(created.id, scheduleId: schedule.id);
     expect(retained!.scheduleId, schedule.id);
-    await client.updateService(service.id, date: DateTime(2024, 1, 16), odometer: 200);
+    await client.updateService(service.id, date: CalendarDate(2024, 1, 16), odometer: 200);
     expect((await client.listOperations(service.id)).single.id, created.id);
     await client.deleteOperation(created.id);
     expect(await client.listOperations(service.id), isEmpty);
@@ -418,7 +422,7 @@ void main() {
       () async {
         await archive(true);
         if (isToday) {
-          await client.updateService(service.id, date: dateOnly(DateTime.now()), odometer: 150);
+          await client.updateService(service.id, date: CalendarDate.today(), odometer: 150);
         }
         await expectLater(
           client.createOperation(service.id, scheduleId: schedule.id),
@@ -456,7 +460,7 @@ void main() {
           final owner = isForeignAccount ? await harness.login() : client;
           final otherVehicle = await owner.createVehicle(
             name: 'Corolla',
-            manufactureDate: DateTime(2020),
+            manufactureDate: CalendarDate(2020),
           );
           final otherSchedule = await owner.createSchedule(
             otherVehicle.id,
@@ -512,7 +516,7 @@ void main() {
     final created = await client.createOperation(service.id, name: 'Wash car');
     final second = await client.createService(
       vehicle.id,
-      date: DateTime(2024, 1, 16),
+      date: CalendarDate(2024, 1, 16),
       odometer: 200,
     );
     final updated = await client.updateOperation(created.id, name: 'Changed');

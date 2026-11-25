@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:shared/model.dart';
+import 'package:shared/time.dart';
 import 'package:app/testing/stub.dart' as stub;
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/ui/garage/garage_screen.dart';
@@ -12,6 +13,19 @@ import '../../robots.dart';
 
 void main() {
   group('GarageScreen', () {
+    testWidgets('shows vehicle age using the injected clock', (tester) async {
+      final vehicle = Vehicle(
+        'vehicle-id',
+        name: 'Civic',
+        manufactureDate: CalendarDate(2008, 10, 15),
+        mileageUnit: .mi,
+      );
+
+      await Harness(initialVehicles: [vehicle]).pumpLoadedScreen(tester);
+
+      expect(find.text('1 yr 0 mon old'), findsOneWidget);
+    });
+
     testWidgets('displays the user name and updates it on rebuild', (WidgetTester tester) async {
       final harness = Harness();
       await harness.pumpLoadedScreen(tester, userName: 'First');
@@ -159,7 +173,7 @@ void main() {
         final saved = Vehicle(
           id,
           name: 'New Car',
-          manufactureDate: DateTime(2009, 10, 2),
+          manufactureDate: CalendarDate(2009, 10, 2),
           mileageUnit: .mi,
         );
         harness.repo.vehicles[id] = saved;
@@ -296,7 +310,7 @@ void main() {
           expect(findServiceScreen, findsNothing);
           expect(find.text(vehicle.name), findsOneWidget);
           expect(form.mileageUnitLabel, equals(vehicle.mileageUnit.name));
-          expect(form.selectedDate, equals(harness.now()));
+          expect(form.selectedDate, equals(CalendarDate.today(now: harness.now)));
           expect(form.odometer, isEmpty);
           await form.enterOdometer('12345');
 
@@ -333,7 +347,7 @@ void main() {
           expect(harness.repo.listCalls, equals(1));
           final created = harness.serviceRepo.services.values.single;
           expect(created.vehicleId, equals(vehicle.id));
-          expect(created.date, equals(harness.now()));
+          expect(created.date, equals(CalendarDate.today(now: harness.now)));
           expect(created.odometer, equals(12345));
           expect(created.details, equals('Shortcut service'));
           expect(operations.selectedService, same(created));
@@ -409,7 +423,7 @@ void main() {
       harness.serviceRepo.services[id] = Service(
         id,
         vehicleId: vehicle.id,
-        date: harness.now(),
+        date: CalendarDate.today(now: harness.now),
         odometer: 42,
         details: 'Saved service',
       );

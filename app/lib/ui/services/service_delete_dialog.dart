@@ -13,7 +13,7 @@ class const ServiceDeleteDialog({
   @override
   Widget build(BuildContext context) {
     final localizations = MaterialLocalizations.of(context);
-    final date = localizations.formatShortDate(service.date);
+    final date = localizations.formatShortDate(service.date.toLocalDateTime());
     final odometer = localizations.formatDecimal(service.odometer);
     return AlertDialog(
       title: const Text('Delete service?'),

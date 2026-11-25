@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:shared/model.dart';
+import 'package:shared/time.dart';
 import 'package:shared/resource_id.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
@@ -54,10 +55,10 @@ void main() {
         expect(form.selectedDate, isNull);
 
         await form.selectDayAndConfirm('13');
-        expect(form.selectedDate, equals(DateTime(2009, 10, 13)));
+        expect(form.selectedDate, equals(CalendarDate(2009, 10, 13)));
 
         await form.selectDayAndCancel('22');
-        expect(form.selectedDate, equals(DateTime(2009, 10, 13)));
+        expect(form.selectedDate, equals(CalendarDate(2009, 10, 13)));
       });
 
       group('Validation', () {
@@ -109,7 +110,7 @@ void main() {
         expect(await harness.result, isTrue);
         final created = harness.repo.vehicles.values.single;
         expect(created.name, equals('Ford T'));
-        expect(created.manufactureDate, equals(DateTime(2009, 10, 13)));
+        expect(created.manufactureDate, equals(CalendarDate(2009, 10, 13)));
         expect(created.mileageUnit, equals(MileageUnit.km));
       });
 
@@ -157,7 +158,7 @@ void main() {
         expect(tester.widget<TextField>(dateInput).enabled, isTrue);
         expect(form.name, equals('   Ford T'));
         expect(form.selectedMileageUnit, equals(MileageUnit.km));
-        expect(form.selectedDate, equals(DateTime(2009, 10, 13)));
+        expect(form.selectedDate, equals(CalendarDate(2009, 10, 13)));
         expect(harness.repo.vehicles, isEmpty);
 
         await form.saveForm(pump: .settle);
@@ -211,7 +212,7 @@ void main() {
         final updated = harness.repo.vehicles[vehicle.id]!;
         expect(updated.id, equals(vehicle.id));
         expect(updated.name, equals('Updated car'));
-        expect(updated.manufactureDate, equals(DateTime(2013, 1, 13)));
+        expect(updated.manufactureDate, equals(CalendarDate(2013, 1, 13)));
         expect(updated.mileageUnit, equals(MileageUnit.mi));
         expect(harness.repo.vehicles[samples.fourRunner.id], same(samples.fourRunner));
       });
@@ -233,7 +234,7 @@ void main() {
         expect(find.byKey(VehicleFormScreen.errorSnackBarKey), findsOneWidget);
         expect(form.saveButton.enabled, isTrue);
         expect(form.name, equals('Updated car'));
-        expect(form.selectedDate, equals(DateTime(2013, 1, 13)));
+        expect(form.selectedDate, equals(CalendarDate(2013, 1, 13)));
         expect(form.selectedMileageUnit, equals(vehicle.mileageUnit));
         expect(harness.repo.vehicles[vehicle.id], same(vehicle));
 

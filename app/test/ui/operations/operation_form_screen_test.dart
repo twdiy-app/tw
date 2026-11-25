@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
+import 'package:shared/time.dart';
 import 'package:shared/resource_id.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:app/app/vehicle_service.dart';
@@ -226,7 +227,7 @@ void main() {
       final service = Service(
         'second-service',
         vehicleId: samples.santaFe.id,
-        date: DateTime(2026, 11, 4),
+        date: CalendarDate(2026, 11, 4),
         odometer: 121000,
         details: '',
       );
@@ -351,7 +352,7 @@ void main() {
         await harness.pumpForm(tester);
         expect(find.text(vehicle.name), findsOneWidget);
         final labels = MaterialLocalizations.of(tester.element(findOperationFormScreen));
-        expect(find.text(labels.formatShortDate(service.date)), findsOneWidget);
+        expect(find.text(labels.formatShortDate(service.date.toLocalDateTime())), findsOneWidget);
         await form.enterName('  Inspection  ');
         await form.enterDetails('  Check brakes\nand tires  ');
 

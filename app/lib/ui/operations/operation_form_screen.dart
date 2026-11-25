@@ -92,7 +92,7 @@ class _OperationFormScreenState extends State<OperationFormScreen> {
               ),
               Text(
                 MaterialLocalizations.of(context)
-                    .formatShortDate(widget.vehicleService.service.date),
+                    .formatShortDate(widget.vehicleService.service.date.toLocalDateTime()),
               ),
               const SizedBox(height: 12),
               if (_schedules.isLoading)

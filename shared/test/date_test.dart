@@ -5,14 +5,13 @@ import 'package:test/test.dart';
 
 void main() {
   test('date-only values preserve calendar components', () {
-    final date = tryParseDate('2026-11-01')!;
-    expect(date, DateTime(2026, 11, 1));
-    expect(date.isUtc, isFalse);
+    final date = CalendarDate.tryParse('2026-11-01')!;
+    expect(date, CalendarDate(2026, 11, 1));
   });
 
   test('reject invalid dates and timestamps', () {
     for (final value in [null, 123, '', '2026-02-30', '2026-1-1', '2026-11-01T00:00:00Z']) {
-      expect(tryParseDate(value), isNull, reason: '$value');
+      expect(CalendarDate.tryParse(value), isNull, reason: '$value');
     }
   });
 
@@ -27,9 +26,7 @@ void main() {
               ..attributes.addAll({'date': '2024-01-15', 'odometer': 150, 'details': ''})
               ..relationships['vehicle'] = ToOne(Identifier('vehicles', 'vehicle-id')))
             .toService();
-    expect(vehicle.manufactureDate.isUtc, isFalse);
-    expect(vehicle.manufactureDate, DateTime(2020, 5, 1));
-    expect(service.date.isUtc, isFalse);
-    expect(service.date, DateTime(2024, 1, 15));
+    expect(vehicle.manufactureDate, CalendarDate(2020, 5, 1));
+    expect(service.date, CalendarDate(2024, 1, 15));
   });
 }

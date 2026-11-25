@@ -19,7 +19,8 @@ class const ServiceCard({
         title: ServiceInfoText(service: service, mileageUnit: mileageUnit),
         trailing: PopupMenuButton<ServiceAction>(
           key: ServiceCard.menuKey(service.id),
-          tooltip: 'Manage service on ${localizations.formatShortDate(service.date)}',
+          tooltip:
+              'Manage service on ${localizations.formatShortDate(service.date.toLocalDateTime())}',
           icon: const Icon(Icons.more_vert),
           onSelected: onAction,
           itemBuilder: (_) => const [

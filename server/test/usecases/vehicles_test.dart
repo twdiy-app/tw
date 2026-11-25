@@ -4,6 +4,7 @@ import 'package:http_interop/http_interop.dart';
 import 'package:json_api/client.dart' show RequestFailure;
 import 'package:json_api/routing.dart';
 import 'package:shared/api.dart';
+import 'package:shared/time.dart';
 import 'package:shared/resource_id.dart';
 import 'package:test/test.dart';
 
@@ -11,7 +12,7 @@ import 'harness.dart';
 
 void main() {
   final harness = TestHarness();
-  final manufactured = DateTime(2020, 5, 1);
+  final manufactured = CalendarDate(2020, 5, 1);
 
   setUp(() async {
     await harness.startServer();
@@ -46,7 +47,7 @@ void main() {
       final unserviced = await client.createVehicle(name: 'Corolla', manufactureDate: manufactured);
       final service = await client.createService(
         serviced.id,
-        date: DateTime(2021),
+        date: CalendarDate(2021),
         odometer: 100,
         details: 'Oil change',
       );
@@ -61,7 +62,11 @@ void main() {
         return Response(response.statusCode, Body.text(body), response.headers);
       })..token = client.token;
 
-      await inspectingClient.listVehicles();
+      final listed = await inspectingClient.listVehicles();
+      final reading = listed.singleWhere((vehicle) => vehicle.id == serviced.id).odometer!;
+      expect(reading.date, CalendarDate(2021));
+      expect(reading.value, 100);
+      expect(listed.singleWhere((vehicle) => vehicle.id == unserviced.id).odometer, isNull);
       final vehicles = (document['data'] as List<Object?>).cast<Map<String, Object?>>();
       final servicedResource = vehicles.singleWhere((vehicle) => vehicle['id'] == serviced.id);
       final unservicedResource = vehicles.singleWhere((vehicle) => vehicle['id'] == unserviced.id);
@@ -204,7 +209,7 @@ void main() {
       manufactureDate: manufactured,
       mileageUnit: MileageUnit.km,
     );
-    final editedDate = DateTime(2019, 4, 2);
+    final editedDate = CalendarDate(2019, 4, 2);
     final updated = await client.updateVehicle(
       created.id,
       name: 'My Civic',
@@ -255,7 +260,7 @@ void main() {
     expect(await other.listVehicles(), isEmpty);
     await expectLater(other.fetchVehicle(created.id), throwsStatusCode(404));
     await expectLater(
-      other.updateVehicle(created.id, name: 'Changed', manufactureDate: DateTime(2018)),
+      other.updateVehicle(created.id, name: 'Changed', manufactureDate: CalendarDate(2018)),
       throwsStatusCode(404),
     );
     await expectLater(other.deleteVehicle(created.id), throwsStatusCode(404));
@@ -322,7 +327,7 @@ void main() {
   test('reject a future manufacture date on creation', () async {
     final client = await harness.login();
     await expectLater(
-      client.createVehicle(name: 'Civic', manufactureDate: DateTime(9999)),
+      client.createVehicle(name: 'Civic', manufactureDate: CalendarDate(9999)),
       throwsStatusCode(400),
     );
     expect(await client.listVehicles(), isEmpty);
@@ -332,7 +337,7 @@ void main() {
     final client = await harness.login();
     final vehicle = await client.createVehicle(name: 'Civic', manufactureDate: manufactured);
     await expectLater(
-      client.updateVehicle(vehicle.id, name: 'Civic', manufactureDate: DateTime(9999)),
+      client.updateVehicle(vehicle.id, name: 'Civic', manufactureDate: CalendarDate(9999)),
       throwsStatusCode(400),
     );
     expect((await client.fetchVehicle(vehicle.id)).manufactureDate, manufactured);

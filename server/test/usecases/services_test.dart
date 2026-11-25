@@ -1,7 +1,7 @@
 import 'package:json_api/client.dart' show RequestFailure;
 import 'package:shared/api.dart';
-import 'package:shared/resource_id.dart';
 import 'package:shared/time.dart';
+import 'package:shared/resource_id.dart';
 import 'package:test/test.dart';
 
 import 'harness.dart';
@@ -10,8 +10,8 @@ void main() {
   final harness = TestHarness();
   late TwApiClient client;
   late Vehicle vehicle;
-  final manufactured = DateTime(2020, 1, 1);
-  final serviceDate = DateTime(2024, 1, 15);
+  final manufactured = CalendarDate(2020, 1, 1);
+  final serviceDate = CalendarDate(2024, 1, 15);
 
   setUp(() async {
     await harness.startServer();
@@ -68,11 +68,11 @@ void main() {
     final existing = await createService();
     final id = ResourceId.generate();
     await expectLater(
-      client.createService(vehicle.id, id: id, date: DateTime(2019), odometer: 100),
+      client.createService(vehicle.id, id: id, date: CalendarDate(2019), odometer: 100),
       throwsStatusCode(400),
     );
     await expectLater(
-      client.createService(vehicle.id, id: id, date: DateTime(2024, 1, 16), odometer: 100),
+      client.createService(vehicle.id, id: id, date: CalendarDate(2024, 1, 16), odometer: 100),
       throwsStatusCode(400),
     );
     expect((await client.listServices(vehicle.id)).single.id, existing.id);
@@ -150,16 +150,14 @@ void main() {
   });
 
   test('today is a valid service date', () async {
-    final now = DateTime.now();
-    final today = dateOnly(now);
+    final today = CalendarDate.today();
     final created = await client.createService(vehicle.id, date: today, odometer: 150);
     expect(created.date, today);
   });
 
   for (final isEditing in [false, true]) {
     test('allow service dates seven days ahead on ${isEditing ? 'editing' : 'creation'}', () async {
-      final now = DateTime.now();
-      final date = DateTime(now.year, now.month, now.day + 7);
+      final date = CalendarDate.today().addDays(7);
       final existing = isEditing ? await createService() : null;
       final saved = existing == null
           ? await client.createService(vehicle.id, date: date, odometer: 150)
@@ -171,8 +169,7 @@ void main() {
     test(
       'reject service dates eight days ahead on ${isEditing ? 'editing' : 'creation'}',
       () async {
-        final now = DateTime.now();
-        final date = DateTime(now.year, now.month, now.day + 8);
+        final date = CalendarDate.today().addDays(8);
         final existing = isEditing ? await createService() : null;
         await expectLater(
           existing == null
@@ -189,7 +186,7 @@ void main() {
 
   test('save edited date, odometer, and details on the same service', () async {
     final created = await createService();
-    final date = DateTime(2024, 1, 16);
+    final date = CalendarDate(2024, 1, 16);
     final updated = await client.updateService(
       created.id,
       date: date,
@@ -215,7 +212,7 @@ void main() {
       final first = await createService();
       final second = await client.createService(
         vehicle.id,
-        date: DateTime(2024, 1, 16),
+        date: CalendarDate(2024, 1, 16),
         odometer: 200,
       );
       await client.deleteService(first.id);
@@ -314,8 +311,8 @@ void main() {
     });
   }
   for (final invalid in [
-    (label: 'before manufacture', date: DateTime(2019, 12, 31)),
-    (label: 'more than seven days in the future', date: DateTime(9999)),
+    (label: 'before manufacture', date: CalendarDate(2019, 12, 31)),
+    (label: 'more than seven days in the future', date: CalendarDate(9999)),
   ]) {
     for (final isEditing in [false, true]) {
       test('reject a date ${invalid.label} on ${isEditing ? 'editing' : 'creation'}', () async {
@@ -338,8 +335,8 @@ void main() {
       test(
         'reject odometer $odometer outside chronological neighbors on ${isEditing ? 'editing' : 'creation'}',
         () async {
-          await client.createService(vehicle.id, date: DateTime(2024, 1, 10), odometer: 100);
-          await client.createService(vehicle.id, date: DateTime(2024, 1, 20), odometer: 200);
+          await client.createService(vehicle.id, date: CalendarDate(2024, 1, 10), odometer: 100);
+          await client.createService(vehicle.id, date: CalendarDate(2024, 1, 20), odometer: 200);
           final existing = isEditing ? await createService() : null;
           await expectLater(
             existing == null
@@ -358,10 +355,10 @@ void main() {
   }
 
   test('editing a date must also respect chronological odometer bounds', () async {
-    await client.createService(vehicle.id, date: DateTime(2024, 1, 10), odometer: 100);
+    await client.createService(vehicle.id, date: CalendarDate(2024, 1, 10), odometer: 100);
     final existing = await createService();
-    await client.createService(vehicle.id, date: DateTime(2024, 1, 20), odometer: 200);
-    for (final date in [DateTime(2024, 1, 9), DateTime(2024, 1, 21)]) {
+    await client.createService(vehicle.id, date: CalendarDate(2024, 1, 20), odometer: 200);
+    for (final date in [CalendarDate(2024, 1, 9), CalendarDate(2024, 1, 21)]) {
       await expectLater(
         client.updateService(existing.id, date: date, odometer: 150),
         throwsStatusCode(400),
@@ -376,19 +373,19 @@ void main() {
   });
 
   test('equal odometer readings across different dates are allowed', () async {
-    await client.createService(vehicle.id, date: DateTime(2024, 1, 10), odometer: 150);
+    await client.createService(vehicle.id, date: CalendarDate(2024, 1, 10), odometer: 150);
     final middle = await createService();
-    await client.createService(vehicle.id, date: DateTime(2024, 1, 20), odometer: 150);
+    await client.createService(vehicle.id, date: CalendarDate(2024, 1, 20), odometer: 150);
     expect(
       (await client.listServices(vehicle.id)).map((service) => service.odometer),
       everyElement(150),
     );
     final updated = await client.updateService(
       middle.id,
-      date: DateTime(2024, 1, 16),
+      date: CalendarDate(2024, 1, 16),
       odometer: 150,
     );
-    expect(updated!.date, DateTime(2024, 1, 16));
+    expect(updated!.date, CalendarDate(2024, 1, 16));
   });
 
   test(
@@ -407,8 +404,8 @@ void main() {
   );
 
   for (final edit in [
-    (label: 'earlier date and higher reading', date: DateTime(2024, 1, 14), odometer: 200),
-    (label: 'later date and lower reading', date: DateTime(2024, 1, 16), odometer: 100),
+    (label: 'earlier date and higher reading', date: CalendarDate(2024, 1, 14), odometer: 200),
+    (label: 'later date and lower reading', date: CalendarDate(2024, 1, 16), odometer: 100),
   ]) {
     test('editing to ${edit.label} excludes the old version from bounds', () async {
       final created = await createService();
@@ -427,7 +424,11 @@ void main() {
   test('manufacture-date edits cannot invalidate an existing service date', () async {
     await createService();
     await expectLater(
-      client.updateVehicle(vehicle.id, name: vehicle.name, manufactureDate: DateTime(2024, 1, 16)),
+      client.updateVehicle(
+        vehicle.id,
+        name: vehicle.name,
+        manufactureDate: CalendarDate(2024, 1, 16),
+      ),
       throwsStatusCode(400),
     );
     expect((await client.fetchVehicle(vehicle.id)).manufactureDate, manufactured);
@@ -441,10 +442,10 @@ void main() {
     final other = await otherHarness.login(email: email);
     final results = await Future.wait([
       client
-          .createService(vehicle.id, date: DateTime(2024, 1, 10), odometer: 200)
+          .createService(vehicle.id, date: CalendarDate(2024, 1, 10), odometer: 200)
           .then<Object>((value) => value, onError: (Object error) => error),
       other
-          .createService(vehicle.id, date: DateTime(2024, 1, 20), odometer: 100)
+          .createService(vehicle.id, date: CalendarDate(2024, 1, 20), odometer: 100)
           .then<Object>((value) => value, onError: (Object error) => error),
     ]);
     expect(results.whereType<Service>(), hasLength(1));
@@ -462,7 +463,7 @@ void main() {
     final results = await Future.wait([
       createService().then<Object>((value) => value, onError: (Object error) => error),
       other
-          .updateVehicle(vehicle.id, manufactureDate: DateTime(2024, 1, 16))
+          .updateVehicle(vehicle.id, manufactureDate: CalendarDate(2024, 1, 16))
           .then<Object>((value) => value!, onError: (Object error) => error),
     ]);
     final failure = results.whereType<RequestFailure>().single;
@@ -470,7 +471,7 @@ void main() {
     expect(results.where((value) => value is Service || value is Vehicle), hasLength(1));
     final current = await client.fetchVehicle(vehicle.id);
     for (final service in await client.listServices(vehicle.id)) {
-      expect(service.date.isBefore(current.manufactureDate), isFalse);
+      expect(service.date >= current.manufactureDate, isTrue);
     }
   });
 }

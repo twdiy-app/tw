@@ -29,7 +29,7 @@ class const ServiceFormScreen({
 class _ServiceFormScreenState extends State<ServiceFormScreen> {
   late final ServiceRepo _repo = RepositoryProvider.read(context).serviceRepo;
   final _formKey = GlobalKey<FormState>();
-  late DateTime _date;
+  late CalendarDate _date;
   late int _odometer;
   var _details = '';
   final _submission = FormSubmissionController();
@@ -56,7 +56,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
               const SizedBox(height: 12),
               DateFormField(
                 key: ServiceFormScreen.dateFieldKey,
-                initialValue: widget.service?.date ?? widget.now(),
+                initialValue: widget.service?.date ?? CalendarDate.today(now: widget.now),
                 enabled: !_submission.isSubmitting,
                 validator: (value) => value == null ? 'Please select a date' : null,
                 onSaved: (value) => _date = value!,

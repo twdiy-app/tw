@@ -7,13 +7,13 @@ extension ModelResource on Resource {
     id,
     name: attributes['name'] as String,
     manufactureDate:
-        tryParseDate(attributes['manufacture_date']) ??
+        CalendarDate.tryParse(attributes['manufacture_date']) ??
         (throw const FormatException('Invalid manufacture_date')),
     mileageUnit: MileageUnit.values.byName(attributes['mileage_unit'] as String),
     odometer: switch (attributes['odometer']) {
       null => null,
       {'value': final int value && >= 0, 'date': final String date} => Odometer(
-        date: tryParseDate(date) ?? (throw const FormatException('Invalid odometer date')),
+        date: CalendarDate.tryParse(date) ?? (throw const FormatException('Invalid odometer date')),
         value: value,
       ),
       _ => throw const FormatException('Invalid odometer'),
@@ -31,7 +31,8 @@ extension ModelResource on Resource {
   Service toService({List<Operation> operations = const []}) => Service(
     id,
     vehicleId: one('vehicle')!.single.id,
-    date: tryParseDate(attributes['date']) ?? (throw const FormatException('Invalid date')),
+    date:
+        CalendarDate.tryParse(attributes['date']) ?? (throw const FormatException('Invalid date')),
     odometer: attributes['odometer'] as int,
     details: attributes['details'] as String,
     operations: operations,

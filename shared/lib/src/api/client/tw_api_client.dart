@@ -77,7 +77,7 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
   Future<Vehicle> createVehicle({
     String? id,
     required String name,
-    required DateTime manufactureDate,
+    required CalendarDate manufactureDate,
     MileageUnit mileageUnit = MileageUnit.mi,
   }) async {
     final attributes = {
@@ -105,7 +105,7 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
   Future<Vehicle?> updateVehicle(
     String id, {
     String? name,
-    DateTime? manufactureDate,
+    CalendarDate? manufactureDate,
     MileageUnit? mileageUnit,
   }) async {
     final response = await _jsonApi.updateResource(
@@ -236,7 +236,7 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
   Future<Service> createService(
     String vehicleId, {
     String? id,
-    required DateTime date,
+    required CalendarDate date,
     required int odometer,
     String details = '',
   }) async {
@@ -262,7 +262,7 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
 
   Future<Service?> updateService(
     String serviceId, {
-    required DateTime date,
+    required CalendarDate date,
     required int odometer,
     String? details,
   }) async {

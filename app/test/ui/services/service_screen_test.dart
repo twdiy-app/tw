@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:shared/model.dart';
+import 'package:shared/time.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/services/service_screen.dart';
@@ -202,7 +203,7 @@ void main() {
           final otherService = Service(
             'other-service',
             vehicleId: vehicle.id,
-            date: DateTime(2020),
+            date: CalendarDate(2020),
             odometer: 1000,
             details: 'Other service',
           );
@@ -231,7 +232,7 @@ void main() {
           );
           expect(
             operations.serviceDateText.data,
-            contains(localizations.formatShortDate(service.date)),
+            contains(localizations.formatShortDate(service.date.toLocalDateTime())),
           );
           for (final operation in samples.sampleOperations) {
             expect(
@@ -259,7 +260,7 @@ void main() {
       final inspection = Service(
         'inspection',
         vehicleId: samples.santaFe.id,
-        date: DateTime(2026, 11, 3),
+        date: CalendarDate(2026, 11, 3),
         odometer: 121000,
         details: 'Check brakes and tires',
       );
@@ -326,7 +327,7 @@ void main() {
         expect(harness.repo.updateCalls, equals(1));
         expect(harness.repo.services, hasLength(3));
         expect(updated.vehicleId, equals(inspection.vehicleId));
-        expect(updated.date, equals(DateTime(2026, 11, 13)));
+        expect(updated.date, equals(CalendarDate(2026, 11, 13)));
         expect(updated.odometer, equals(123456));
         expect(updated.details, equals('Updated inspection'));
         expectServicesVisible(tester, [samples.santaFeOilService, updated]);
@@ -426,7 +427,7 @@ void main() {
         final inspection = Service(
           'inspection',
           vehicleId: samples.santaFe.id,
-          date: DateTime(2026, 11, 3),
+          date: CalendarDate(2026, 11, 3),
           odometer: 121000,
           details: 'Inspection',
         );
@@ -578,7 +579,9 @@ void expectServicesVisible(WidgetTester tester, List<Service> services) {
     expect(
       find.descendant(
         of: card,
-        matching: find.textContaining('${localizations.formatShortDate(service.date)} at '),
+        matching: find.textContaining(
+          '${localizations.formatShortDate(service.date.toLocalDateTime())} at ',
+        ),
       ),
       findsOneWidget,
     );

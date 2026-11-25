@@ -3,14 +3,14 @@ import 'package:server/src/db/database.dart';
 import 'package:server/src/db/duplicate_id.dart';
 import 'package:server/src/db/invalid_record.dart';
 import 'package:server/src/services/services_dao.dart';
+import 'package:shared/model.dart' show MileageUnit;
 import 'package:shared/time.dart';
-import 'package:shared/api.dart' show MileageUnit;
 
 class VehiclesDAO(final ScopedDatabase _database, {final Now _now = DateTime.now}) {
   Future<VehicleRecord> create({
     required String id,
     required String name,
-    required DateTime manufactureDate,
+    required CalendarDate manufactureDate,
     required MileageUnit mileageUnit,
   }) async {
     final Result rows;
@@ -24,7 +24,7 @@ RETURNING id, name, owner_id, manufacture_date, mileage_unit
         parameters: {
           'id': id,
           'name': name,
-          'manufacture_date': manufactureDate,
+          'manufacture_date': manufactureDate.toDateTime(),
           'mileage_unit': mileageUnit.name,
           'now': _now(),
         },
@@ -87,7 +87,7 @@ SELECT EXISTS (
   Future<VehicleRecord?> update({
     required String id,
     String? name,
-    DateTime? manufactureDate,
+    CalendarDate? manufactureDate,
     MileageUnit? mileageUnit,
   }) => _database.runTx((session) async {
     final vehicles = await session.execute(
@@ -109,7 +109,7 @@ WHERE vehicle_id = @id:uuid
   AND date < @manufacture_date:date
 LIMIT 1
 '''),
-        parameters: {'id': id, 'manufacture_date': manufactureDate},
+        parameters: {'id': id, 'manufacture_date': manufactureDate.toDateTime()},
       );
       if (earlierServices.isNotEmpty) throw InvalidRecord();
     }
@@ -126,7 +126,7 @@ RETURNING id, name, owner_id, manufacture_date, mileage_unit
       parameters: {
         'id': id,
         'name': name,
-        'manufacture_date': manufactureDate,
+        'manufacture_date': manufactureDate?.toDateTime(),
         'mileage_unit': mileageUnit?.name,
         'now': _now(),
       },
@@ -154,7 +154,7 @@ class const VehicleRecord({
   required final String id,
   required final String name,
   required final String ownerId,
-  required final DateTime manufactureDate,
+  required final CalendarDate manufactureDate,
   required final MileageUnit mileageUnit,
   final ServiceRecord? lastService,
 }) {
@@ -164,7 +164,7 @@ class const VehicleRecord({
       id: columns['id'] as String,
       name: columns['name'] as String,
       ownerId: columns['owner_id'] as String,
-      manufactureDate: dateOnly(columns['manufacture_date'] as DateTime),
+      manufactureDate: CalendarDate.fromDateTime(columns['manufacture_date'] as DateTime),
       mileageUnit: MileageUnit.values.byName(columns['mileage_unit'] as String),
       lastService: columns['last_service_id'] == null
           ? null

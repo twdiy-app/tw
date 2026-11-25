@@ -121,7 +121,7 @@ class _GarageScreenState extends State<GarageScreen> {
   VehicleCard _buildVehicleCard(Vehicle vehicle) => VehicleCard(
     key: GarageScreen.vehicleCardKey(vehicle.id),
     vehicle: vehicle,
-    now: widget.now(),
+    asOf: CalendarDate.today(now: widget.now),
     onAction: (action) => _handleVehicleAction(action, vehicle),
   );
 

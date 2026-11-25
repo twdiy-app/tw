@@ -1,4 +1,5 @@
 import 'package:shared/api.dart';
+import 'package:shared/time.dart';
 import 'package:app/app/service_repo.dart';
 import 'package:app/app/create_conflict.dart';
 import 'package:json_api/client.dart' show RequestFailure;
@@ -12,7 +13,7 @@ class BackendServiceRepo(final TwApiClient _client) implements ServiceRepo {
   Future<Service> create(
     String vehicleId, {
     required String id,
-    required DateTime date,
+    required CalendarDate date,
     required int odometer,
     String details = '',
   }) async {
@@ -33,7 +34,7 @@ class BackendServiceRepo(final TwApiClient _client) implements ServiceRepo {
   @override
   Future<void> update(
     String serviceId, {
-    required DateTime date,
+    required CalendarDate date,
     required int odometer,
     required String details,
   }) async {

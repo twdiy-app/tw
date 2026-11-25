@@ -27,7 +27,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   late final VehicleRepo _repo = RepositoryProvider.read(context).vehicleRepo;
   final _formKey = GlobalKey<FormState>();
   MileageUnit _mileageUnit = .mi;
-  DateTime? _manufactureDate;
+  CalendarDate? _manufactureDate;
   String _name = '';
   final _submission = FormSubmissionController();
   late final _draftId = ResourceId.generate();

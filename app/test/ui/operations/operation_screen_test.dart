@@ -33,7 +33,7 @@ void main() {
         expect(operations.vehicleNameText.data, equals(vehicle.name));
         expect(
           operations.serviceDateText.data,
-          contains(localizations.formatShortDate(service.date)),
+          contains(localizations.formatShortDate(service.date.toLocalDateTime())),
         );
         expect(
           tester.getTopLeft(operations.findServiceDateText).dy,
@@ -421,7 +421,7 @@ void main() {
           expect(findOperationScreen, findsNothing);
           expect(find.text(vehicle.name), findsOneWidget);
           final labels = MaterialLocalizations.of(tester.element(findOperationFormScreen));
-          expect(find.text(labels.formatShortDate(service.date)), findsOneWidget);
+          expect(find.text(labels.formatShortDate(service.date.toLocalDateTime())), findsOneWidget);
           await form.enterName('Unsaved work');
 
           await tester.pageBack();

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
+import 'package:shared/time.dart';
 import 'package:app/ui/garage/garage_screen.dart';
 import 'package:app/ui/garage/vehicle_card.dart';
 import 'package:app/ui/schedules/schedule_screen.dart';
@@ -172,11 +173,12 @@ class VehicleFormRobot(super.tester) extends TestRobot {
 
   FilledButton get saveButton => tester.widget<FilledButton>(findSaveButton);
 
-  DateTime? get selectedDate => dateField.value;
+  CalendarDate? get selectedDate => dateField.value;
 
   FormFieldState<String> get nameField => tester.state<FormFieldState<String>>(findNameField);
 
-  FormFieldState<DateTime> get dateField => tester.state<FormFieldState<DateTime>>(findDateField);
+  FormFieldState<CalendarDate> get dateField =>
+      tester.state<FormFieldState<CalendarDate>>(findDateField);
 
   String? get name => nameField.value;
 
@@ -490,12 +492,13 @@ class ServiceFormRobot(super.tester) extends TestRobot {
   FilledButton get saveButton => tester.widget<FilledButton>(findSaveButton);
   DatePickerDialog get datePicker => tester.widget<DatePickerDialog>(findDatePickerDialog);
 
-  FormFieldState<DateTime> get dateField => tester.state<FormFieldState<DateTime>>(findDateField);
+  FormFieldState<CalendarDate> get dateField =>
+      tester.state<FormFieldState<CalendarDate>>(findDateField);
   FormFieldState<String> get odometerField =>
       tester.state<FormFieldState<String>>(findOdometerField);
   FormFieldState<String> get detailsField => tester.state<FormFieldState<String>>(findDetailsField);
 
-  DateTime? get selectedDate => dateField.value;
+  CalendarDate? get selectedDate => dateField.value;
   String? get odometer => odometerField.value;
   String? get details => detailsField.value;
   String? get dateError => dateField.errorText;
@@ -517,7 +520,7 @@ class ServiceFormRobot(super.tester) extends TestRobot {
   Future<void> enterOdometer(String value) => _enterText(findOdometerField, value);
   Future<void> enterDetails(String value) => _enterText(findDetailsField, value);
 
-  Future<void> setDateValue(DateTime? value) async {
+  Future<void> setDateValue(CalendarDate? value) async {
     dateField.didChange(value);
     await tester.pump();
   }

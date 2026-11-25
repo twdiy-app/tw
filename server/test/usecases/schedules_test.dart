@@ -1,5 +1,6 @@
 import 'package:json_api/client.dart' show RequestFailure;
 import 'package:shared/api.dart';
+import 'package:shared/time.dart';
 import 'package:shared/resource_id.dart';
 import 'package:test/test.dart';
 
@@ -13,7 +14,7 @@ void main() {
   setUp(() async {
     await harness.startServer();
     client = await harness.login();
-    vehicle = await client.createVehicle(name: 'Civic', manufactureDate: DateTime(2020));
+    vehicle = await client.createVehicle(name: 'Civic', manufactureDate: CalendarDate(2020));
   });
 
   tearDown(() async {
@@ -70,7 +71,7 @@ void main() {
     final other = await harness.login();
     final otherVehicle = await other.createVehicle(
       name: 'Corolla',
-      manufactureDate: DateTime(2020),
+      manufactureDate: CalendarDate(2020),
     );
     final id = ResourceId.generate();
     await client.createSchedule(vehicle.id, id: id, name: 'Oil', intervalMonths: 6);
@@ -106,7 +107,7 @@ void main() {
 
     final latest = await client.createService(
       vehicle.id,
-      date: DateTime(2024, 6),
+      date: CalendarDate(2024, 6),
       odometer: 25000,
       details: 'Spring maintenance',
     );
@@ -115,10 +116,10 @@ void main() {
       date: latest.date,
       odometer: 24900,
     );
-    final older = await client.createService(vehicle.id, date: DateTime(2024), odometer: 20000);
+    final older = await client.createService(vehicle.id, date: CalendarDate(2024), odometer: 20000);
     final unrelated = await client.createService(
       vehicle.id,
-      date: DateTime(2024, 7),
+      date: CalendarDate(2024, 7),
       odometer: 26000,
     );
     await client.createOperation(latest.id, scheduleId: oil.id);
@@ -168,7 +169,7 @@ void main() {
       test('create and list a ${unit.name} schedule with ${interval.label}', () async {
         final target = await client.createVehicle(
           name: 'Corolla',
-          manufactureDate: DateTime(2020),
+          manufactureDate: CalendarDate(2020),
           mileageUnit: unit,
         );
         final created = await client.createSchedule(
