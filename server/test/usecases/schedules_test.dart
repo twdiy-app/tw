@@ -24,6 +24,21 @@ void main() {
   Future<Schedule> createSchedule() =>
       client.createSchedule(vehicle.id, name: 'Oil', intervalDistance: 5000, intervalMonths: 6);
 
+  test('listSchedules returns the linked service over a newer unrelated service', () async {
+    final schedule = await createSchedule();
+    final linkedService = await client.createService(
+      vehicle.id,
+      date: CalendarDate(2024, 1, 10),
+      odometer: 12000,
+    );
+    await client.createOperation(linkedService.id, scheduleId: schedule.id);
+    await client.createService(vehicle.id, date: CalendarDate(2024, 2, 10), odometer: 12500);
+
+    final listed = (await client.listSchedules(vehicle.id)).single;
+
+    expect(listed.lastPerformed?.id, linkedService.id);
+  });
+
   test('a new vehicle has an empty schedule', () async {
     expect(await client.listSchedules(vehicle.id), isEmpty);
   });

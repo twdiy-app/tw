@@ -4,6 +4,25 @@ import 'package:shared/time.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('resolves lastPerformed from an included service', () {
+    final vehicle = ToOne(Identifier(ResourceType.vehicles, 'vehicle-id'));
+    final service = Resource(ResourceType.services, 'service-id')
+      ..attributes.addAll({'date': '2026-01-10', 'odometer': 12000, 'details': ''})
+      ..relationships['vehicle'] = vehicle;
+    final resource = Resource(ResourceType.schedules, 'schedule-id')
+      ..attributes.addAll({'name': 'Oil change', 'interval_months': 6, 'details': ''})
+      ..relationships['vehicle'] = vehicle
+      ..relationships['lastPerformed'] = ToOne(Identifier(service.type, service.id));
+
+    final unrelatedService = Resource(ResourceType.services, 'unrelated-service-id')
+      ..attributes.addAll(service.attributes)
+      ..relationships['vehicle'] = vehicle;
+
+    final schedule = resource.toSchedule(included: [unrelatedService, service]);
+
+    expect(schedule.lastPerformed, isA<Service>().having((value) => value.id, 'id', service.id));
+  });
+
   group('Vehicle odometer parsing', () {
     late Resource resource;
 

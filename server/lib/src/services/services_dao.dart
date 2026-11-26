@@ -163,13 +163,17 @@ class const ServiceRecord({
   required final int odometer,
   required final String details,
 }) {
-  static ServiceRecord fromMap(Map<String, dynamic> map) => ServiceRecord(
-    id: map['id'] as String,
-    vehicleId: map['vehicle_id'] as String,
-    date: CalendarDate.fromDateTime(map['date'] as DateTime),
-    odometer: map['odometer'] as int,
-    details: map['details'] as String,
-  );
+  static ServiceRecord fromMap(Map<String, dynamic> map, {String prefix = ''}) {
+    T read<T>(String column) => map['$prefix$column'] as T;
+
+    return ServiceRecord(
+      id: read('id'),
+      vehicleId: read('vehicle_id'),
+      date: CalendarDate.fromDateTime(read('date')),
+      odometer: read('odometer'),
+      details: read('details'),
+    );
+  }
 }
 
 typedef ServicesTDAOProvider = ServicesDAO Function(String ownerId);

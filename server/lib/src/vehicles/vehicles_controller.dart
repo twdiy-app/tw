@@ -30,7 +30,7 @@ class VehiclesController(
   @override
   Future<Response> fetchCollection(Request request, Target target) async {
     final vehicles = await _ownedVehicles(request.userId).fetchAll();
-    return ok(OutboundDataDocument.collection(vehicles.map( VehicleResource.new)));
+    return ok(OutboundDataDocument.collection(vehicles.map(VehicleResource.new)));
   }
 
   @override
@@ -131,7 +131,7 @@ class VehiclesController(
     if (!await _ownedVehicles(userId).existsById(id: vehicleId)) return notFound();
 
     final schedules = await _ownedSchedules(userId).fetchByVehicleId(vehicleId: vehicleId);
-    return ok(ScheduleResource.collection(schedules));
+    return ok(ScheduleResource.collectionWithLastPerformed(schedules));
   }
 
   Future<Response> _fetchServices(Request request, String vehicleId) async {

@@ -1,5 +1,6 @@
 import 'package:json_api/document.dart';
 import 'package:shared/model.dart';
+import 'package:shared/src/api/resource_type.dart';
 import 'package:shared/time.dart';
 
 extension ModelResource on Resource {
@@ -38,15 +39,22 @@ extension ModelResource on Resource {
     operations: operations,
   );
 
-  Schedule toSchedule() => Schedule(
-    id: id,
-    vehicleId: relationships['vehicle']!.single.id,
-    name: attributes['name'] as String,
-    intervalDistance: attributes['interval_distance'] as int?,
-    intervalMonths: attributes['interval_months'] as int?,
-    details: attributes['details'] as String,
-    isArchived: attributes['is_archived'] as bool? ?? false,
-  );
+  Schedule toSchedule({Iterable<Resource> included = const []}) {
+    final serviceId = one('lastPerformed')?.singleOrNull?.id;
+    final service = included
+        .where((resource) => resource.type == ResourceType.services && resource.id == serviceId)
+        .firstOrNull;
+    return Schedule(
+      id: id,
+      vehicleId: relationships['vehicle']!.single.id,
+      name: attributes['name'] as String,
+      intervalDistance: attributes['interval_distance'] as int?,
+      intervalMonths: attributes['interval_months'] as int?,
+      details: attributes['details'] as String,
+      isArchived: attributes['is_archived'] as bool? ?? false,
+      lastPerformed: service?.toService(),
+    );
+  }
 
   Operation toOperation() => Operation(
     id,

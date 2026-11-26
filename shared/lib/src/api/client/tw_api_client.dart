@@ -132,7 +132,9 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
       vehicleId,
       'schedule',
     );
-    return response.collection.map((resource) => resource.toSchedule()).toList();
+    return response.collection
+        .map((resource) => resource.toSchedule(included: response.included))
+        .toList();
   }
 
   Future<Schedule> createSchedule(

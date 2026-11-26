@@ -1,6 +1,7 @@
 import 'package:postgres/postgres.dart';
 import 'package:server/src/db/database.dart';
 import 'package:server/src/db/duplicate_id.dart';
+import 'package:server/src/services/services_dao.dart';
 import 'package:shared/time.dart';
 
 class SchedulesDAO(final Database _database, {final Now _now = DateTime.now}) {
@@ -43,10 +44,22 @@ RETURNING id, vehicle_id, name, interval_distance, interval_months, details, is_
   Future<List<ScheduleRecord>> fetchByVehicleId({required String vehicleId}) async {
     final rows = await _database.execute(
       Sql.named('''
-SELECT id, vehicle_id, name, interval_distance, interval_months, details, is_archived
-FROM schedules
-WHERE vehicle_id = @vehicle_id:uuid
-ORDER BY created_at
+SELECT schedule.id, schedule.vehicle_id, schedule.name, schedule.interval_distance,
+       schedule.interval_months, schedule.details, schedule.is_archived,
+       performed.id AS performed_id, performed.vehicle_id AS performed_vehicle_id,
+       performed.date AS performed_date,
+       performed.odometer AS performed_odometer, performed.details AS performed_details
+FROM schedules AS schedule
+LEFT JOIN LATERAL (
+    SELECT service.id, service.vehicle_id, service.date, service.odometer, service.details
+    FROM service_operations AS operation
+    JOIN services AS service ON service.id = operation.service_id
+    WHERE operation.schedule_id = schedule.id
+    ORDER BY service.date DESC, service.odometer DESC, service.created_at DESC, service.id DESC
+    LIMIT 1
+) AS performed ON TRUE
+WHERE schedule.vehicle_id = @vehicle_id:uuid
+ORDER BY schedule.created_at
 '''),
       parameters: {'vehicle_id': vehicleId},
     );
@@ -133,6 +146,7 @@ class const ScheduleRecord({
   required final int? intervalMonths,
   required final String details,
   final bool isArchived = false,
+  final ServiceRecord? lastPerformed,
 }) {
   static ScheduleRecord fromMap(Map<String, dynamic> map) => ScheduleRecord(
     id: map['id'] as String,
@@ -142,6 +156,9 @@ class const ScheduleRecord({
     intervalMonths: map['interval_months'] as int?,
     details: map['details'] as String,
     isArchived: map['is_archived'] as bool,
+    lastPerformed: map['performed_id'] == null
+        ? null
+        : ServiceRecord.fromMap(map, prefix: 'performed_'),
   );
 
   Map<String, dynamic> toMap() => {
