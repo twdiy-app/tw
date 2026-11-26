@@ -306,6 +306,52 @@ void main() {
     });
 
     group('Manage services', () {
+      testWidgets('editing a service refreshes the odometer used by due schedules', (tester) async {
+        final date = CalendarDate(2009, 10, 14);
+        Vehicle vehicleWithReading(int value) => Vehicle(
+          'vehicle-id',
+          name: 'Civic',
+          manufactureDate: CalendarDate(2008),
+          mileageUnit: .km,
+          odometer: Odometer(date: date, value: value),
+        );
+        final vehicle = vehicleWithReading(20000);
+        final harness = Harness(initialVehicles: [vehicle]);
+        final service = Service(
+          'service-id',
+          vehicleId: vehicle.id,
+          date: date,
+          odometer: 20000,
+          details: '',
+        );
+        harness.serviceRepo.services[service.id] = service;
+        harness.scheduleRepo.schedules['oil'] = Schedule(
+          id: 'oil',
+          vehicleId: vehicle.id,
+          name: 'Oil change',
+          intervalDistance: 5000,
+          intervalMonths: null,
+          details: '',
+          nextDue: (date: null, odometer: 20200),
+        );
+
+        await harness.pumpLoadedScreen(tester);
+        expect(find.text('Oil change — due in 200 km'), findsOneWidget);
+
+        await GarageRobot(tester).tapVehicleMenuServices(vehicle.id);
+        await ServiceRobot(tester).tapServiceMenuEdit(service.id);
+        final form = ServiceFormRobot(tester);
+        await form.enterOdometer('20300');
+        await form.saveForm(pump: .settle);
+        harness.repo.vehicles[vehicle.id] = vehicleWithReading(20300);
+
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        expect(find.text('Oil change — due in 200 km'), findsNothing);
+        expect(find.text('Oil change — overdue by 100 km'), findsOneWidget);
+      });
+
       for (final service in samples.sampleServices) {
         testWidgets('opens ${service.vehicleId} services and returns without reloading', (
           tester,
@@ -409,7 +455,7 @@ void main() {
           expect(findServiceFormScreen, findsNothing);
           expect(findGarageScreen, findsOneWidget);
           expectVehiclesVisible(samples.sampleVehicles);
-          expect(harness.repo.listCalls, equals(1));
+          expect(harness.repo.listCalls, equals(2));
 
           await garage.tapVehicleMenuServices(vehicle.id);
 

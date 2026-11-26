@@ -1,4 +1,5 @@
 import 'package:app/ui/delete_and_refresh.dart';
+import 'package:app/ui/open_and_refresh_on_change.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:app/app/vehicle_service.dart';
@@ -141,13 +142,17 @@ class const _GarageActions({
     errorSnackBarKey: GarageScreen.deleteErrorSnackBarKey,
   );
 
-  Future<void> _openSchedules(Vehicle vehicle) =>
-      Navigator.of(context)
-          .push<void>(MaterialPageRoute(builder: (_) => ScheduleScreen(vehicle: vehicle)));
+  Future<void> _openSchedules(Vehicle vehicle) => openAndRefreshOnChange(
+    context: context,
+    buildScreen: (onChanged) => ScheduleScreen(vehicle: vehicle, onChanged: onChanged),
+    refresh: reload,
+  );
 
-  Future<void> _openServices(Vehicle vehicle) =>
-      Navigator.of(context)
-          .push<void>(MaterialPageRoute(builder: (_) => ServiceScreen(vehicle: vehicle)));
+  Future<void> _openServices(Vehicle vehicle) => openAndRefreshOnChange(
+    context: context,
+    buildScreen: (onChanged) => ServiceScreen(vehicle: vehicle, onChanged: onChanged),
+    refresh: reload,
+  );
 
   Future<void> _openServiceForm(Vehicle vehicle) async {
     final service = await Navigator.of(context).push<Service>(
@@ -167,5 +172,6 @@ class const _GarageActions({
         ),
       ),
     );
+    if (context.mounted) await reload();
   }
 }

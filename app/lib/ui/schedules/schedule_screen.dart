@@ -8,7 +8,11 @@ import 'package:app/ui/list_state_view.dart';
 import 'package:app/ui/schedules/schedule_card.dart';
 import 'package:app/ui/schedules/schedule_form_screen.dart';
 
-class const ScheduleScreen({super.key, required final Vehicle vehicle}) extends StatefulWidget {
+class const ScheduleScreen({
+  super.key,
+  required final Vehicle vehicle,
+  final VoidCallback? onChanged,
+}) extends StatefulWidget {
   static const addButtonKey = ValueKey('schedules-add-button');
   static const loadingIndicatorKey = ValueKey('schedules-loading-indicator');
   static const errorTextKey = ValueKey('schedules-error-text');
@@ -46,6 +50,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       vehicle: widget.vehicle,
       delete: _repo.delete,
       reload: _model.load,
+      onChanged: widget.onChanged,
     );
     return Scaffold(
       appBar: AppBar(
@@ -89,6 +94,7 @@ class const _ScheduleActions({
   required final Vehicle vehicle,
   required final Future<void> Function(String) delete,
   required final Future<void> Function() reload,
+  required final VoidCallback? onChanged,
 }) {
   Future<void> handle(ScheduleAction action, Schedule schedule) => switch (action) {
     .edit => openForm(schedule: schedule),
@@ -100,17 +106,25 @@ class const _ScheduleActions({
     title: 'Delete schedule?',
     message: 'Delete "${schedule.name}"? This cannot be undone.',
     delete: () => delete(schedule.id),
-    refresh: reload,
+    refresh: _reloadAfterChange,
     errorSnackBarKey: ScheduleScreen.deleteErrorSnackBarKey,
   );
 
   Future<void> openForm({Schedule? schedule}) async {
     final refresh = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) =>
-            ScheduleFormScreen(vehicle: vehicle, schedule: schedule, onCreateConflict: reload),
+        builder: (_) => ScheduleFormScreen(
+          vehicle: vehicle,
+          schedule: schedule,
+          onCreateConflict: _reloadAfterChange,
+        ),
       ),
     );
-    if (refresh == true && context.mounted) await reload();
+    if (refresh == true && context.mounted) await _reloadAfterChange();
+  }
+
+  Future<void> _reloadAfterChange() {
+    onChanged?.call();
+    return reload();
   }
 }

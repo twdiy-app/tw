@@ -15,15 +15,11 @@ class const VehicleDueSchedules({
 
 class _VehicleDueSchedulesState extends State<VehicleDueSchedules> {
   late Future<List<Schedule>> _schedules;
-  bool? _wasCurrent;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final isCurrent = ModalRoute.isCurrentOf(context) ?? true;
-    final wasCurrent = _wasCurrent;
-    _wasCurrent = isCurrent;
-    if (wasCurrent == null || (isCurrent && !wasCurrent)) _loadSchedules();
+  void initState() {
+    super.initState();
+    _loadSchedules();
   }
 
   void _loadSchedules() {
