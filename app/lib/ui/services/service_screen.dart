@@ -10,7 +10,6 @@ import 'package:app/ui/list_state_view.dart';
 import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/operations/operation_screen.dart';
 import 'package:app/ui/services/service_card.dart';
-import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/ui/services/service_form_screen.dart';
 
 class const ServiceScreen({super.key, required final Vehicle vehicle}) extends StatefulWidget {
@@ -46,54 +45,61 @@ class _ServiceScreenState extends State<ServiceScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Row(
-        children: [
-          const Icon(Icons.build_outlined, size: 30),
-          const SizedBox(width: 10),
-          Expanded(child: Text(widget.vehicle.name, overflow: TextOverflow.ellipsis)),
-        ],
+  Widget build(BuildContext context) {
+    final actions = _ServiceActions(
+      context: context,
+      vehicle: widget.vehicle,
+      delete: _repo.delete,
+      reload: _model.load,
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            const Icon(Icons.build_outlined, size: 30),
+            const SizedBox(width: 10),
+            Expanded(child: Text(widget.vehicle.name, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
       ),
-    ),
-    body: ListStateView<Service>(
-      model: _model,
-      loadingIndicatorKey: ServiceScreen.loadingIndicatorKey,
-      errorTextKey: ServiceScreen.errorTextKey,
-      retryButtonKey: ServiceScreen.retryButtonKey,
-      emptyTextKey: ServiceScreen.emptyTextKey,
-      errorMessage: 'Error loading services',
-      emptyMessage: 'No services yet',
-      itemBuilder: _buildServiceCard,
-    ),
-    floatingActionButton: FloatingActionButton.extended(
-      key: ServiceScreen.addButtonKey,
-      icon: const Icon(Icons.add),
-      label: const Text('New Service'),
-      onPressed: () => _openServiceForm(),
-    ),
-  );
+      body: ListStateView<Service>(
+        model: _model,
+        loadingIndicatorKey: ServiceScreen.loadingIndicatorKey,
+        errorTextKey: ServiceScreen.errorTextKey,
+        retryButtonKey: ServiceScreen.retryButtonKey,
+        emptyTextKey: ServiceScreen.emptyTextKey,
+        errorMessage: 'Error loading services',
+        emptyMessage: 'No services yet',
+        itemBuilder: (service) => _buildServiceCard(service, actions),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: ServiceScreen.addButtonKey,
+        icon: const Icon(Icons.add),
+        label: const Text('New Service'),
+        onPressed: () => actions.openForm(),
+      ),
+    );
+  }
 
-  ServiceCard _buildServiceCard(Service service) => ServiceCard(
+  ServiceCard _buildServiceCard(Service service, _ServiceActions actions) => ServiceCard(
     key: ServiceScreen.serviceKey(service.id),
     service: service,
     mileageUnit: widget.vehicle.mileageUnit,
-    onAction: (action) => _handleServiceAction(action, service),
+    onAction: (action) => actions.handle(action, service),
   );
+}
 
-  Future<void> _handleServiceAction(ServiceAction action, Service service) async {
-    switch (action) {
-      case .operations:
-        await _openOperations(service);
-        return;
-      case .edit:
-        await _openServiceForm(service: service);
-        return;
-      case .delete:
-        await _deleteService(service);
-        return;
-    }
-  }
+class const _ServiceActions({
+  required final BuildContext context,
+  required final Vehicle vehicle,
+  required final Future<void> Function(String) delete,
+  required final Future<void> Function() reload,
+}) {
+  Future<void> handle(ServiceAction action, Service service) => switch (action) {
+    .operations => _openOperations(service),
+    .edit => openForm(service: service),
+    .delete => _deleteService(service),
+  };
 
   Future<void> _openOperations(Service service) async {
     var changed = false;
@@ -101,46 +107,34 @@ class _ServiceScreenState extends State<ServiceScreen> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => OperationScreen(
-          vehicleService: VehicleService(vehicle: widget.vehicle, service: service),
+          vehicleService: VehicleService(vehicle: vehicle, service: service),
           onOperationsChanged: () {
             changed = true;
-            if (returned && mounted) unawaited(_model.load());
+            if (returned && context.mounted) unawaited(reload());
           },
         ),
       ),
     );
     returned = true;
-    if (changed && mounted) await _model.load();
+    if (changed && context.mounted) await reload();
   }
 
-  Future<void> _deleteService(Service service) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => const DeleteConfirmationDialog(
-        key: DeleteConfirmationDialog.confirmationKey,
-        title: 'Delete service?',
-        message: 'Delete this service? This cannot be undone.',
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    await deleteAndRefresh(
-      context: context,
-      delete: () => _repo.delete(service.id),
-      refresh: _model.load,
-      errorSnackBarKey: ServiceScreen.deleteErrorSnackBarKey,
-    );
-  }
+  Future<void> _deleteService(Service service) => confirmDeleteAndRefresh(
+    context: context,
+    title: 'Delete service?',
+    message: 'Delete this service? This cannot be undone.',
+    delete: () => delete(service.id),
+    refresh: reload,
+    errorSnackBarKey: ServiceScreen.deleteErrorSnackBarKey,
+  );
 
-  Future<void> _openServiceForm({Service? service}) async {
+  Future<void> openForm({Service? service}) async {
     final savedService = await Navigator.of(context).push<Service>(
       MaterialPageRoute(
-        builder: (_) => ServiceFormScreen(
-          vehicle: widget.vehicle,
-          service: service,
-          onCreateConflict: _model.load,
-        ),
+        builder: (_) =>
+            ServiceFormScreen(vehicle: vehicle, service: service, onCreateConflict: reload),
       ),
     );
-    if (savedService != null && mounted) await _model.load();
+    if (savedService != null && context.mounted) await reload();
   }
 }

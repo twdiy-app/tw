@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:app/app/vehicle_service.dart';
 import 'package:shared/model.dart';
-import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/app/vehicle_repo.dart';
 import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/list_state_view.dart';
@@ -55,81 +54,92 @@ class _GarageScreenState extends State<GarageScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Row(
-        children: [Icon(Icons.garage_outlined, size: 30), SizedBox(width: 10), Text('Garage')],
+  Widget build(BuildContext context) {
+    final actions = _GarageActions(
+      context: context,
+      now: widget.now,
+      reload: _model.load,
+      delete: _repo.delete,
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [Icon(Icons.garage_outlined, size: 30), SizedBox(width: 10), Text('Garage')],
+        ),
+        actions: [
+          Text(
+            widget.userName,
+            key: GarageScreen.userNameTextKey,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          IconButton(
+            key: GarageScreen.logoutButtonKey,
+            onPressed: widget.onLogout,
+            icon: Icon(Icons.logout),
+            tooltip: 'Logout',
+          ),
+        ],
       ),
-      actions: [
-        Text(
-          widget.userName,
-          key: GarageScreen.userNameTextKey,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        IconButton(
-          key: GarageScreen.logoutButtonKey,
-          onPressed: widget.onLogout,
-          icon: Icon(Icons.logout),
-          tooltip: 'Logout',
-        ),
-      ],
-    ),
-    body: ListStateView<Vehicle>(
-      model: _model,
-      loadingIndicatorKey: GarageScreen.loadingIndicatorKey,
-      errorTextKey: GarageScreen.errorTextKey,
-      retryButtonKey: GarageScreen.retryButtonKey,
-      emptyTextKey: GarageScreen.emptyTextKey,
-      errorMessage: 'Error loading vehicles',
-      emptyMessage: 'No vehicles yet',
-      itemBuilder: _buildVehicleCard,
-      errorMainAxisSize: .max,
-    ),
-    floatingActionButton: FloatingActionButton.extended(
-      key: GarageScreen.addButtonKey,
-      icon: const Icon(Icons.add),
-      label: const Text('New Vehicle'),
-      onPressed: () => _openVehicleForm(),
-    ),
-  );
-
-  Future<void> _openVehicleForm({Vehicle? vehicle}) async {
-    final refresh = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) =>
-            VehicleFormScreen(now: widget.now, vehicle: vehicle, onCreateConflict: _model.load),
+      body: ListStateView<Vehicle>(
+        model: _model,
+        loadingIndicatorKey: GarageScreen.loadingIndicatorKey,
+        errorTextKey: GarageScreen.errorTextKey,
+        retryButtonKey: GarageScreen.retryButtonKey,
+        emptyTextKey: GarageScreen.emptyTextKey,
+        errorMessage: 'Error loading vehicles',
+        emptyMessage: 'No vehicles yet',
+        itemBuilder: (vehicle) => _buildVehicleCard(vehicle, actions),
+        errorMainAxisSize: .max,
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: GarageScreen.addButtonKey,
+        icon: const Icon(Icons.add),
+        label: const Text('New Vehicle'),
+        onPressed: () => actions.openVehicleForm(),
       ),
     );
-    if (refresh == true && mounted) await _model.load();
   }
 
-  VehicleCard _buildVehicleCard(Vehicle vehicle) => VehicleCard(
+  VehicleCard _buildVehicleCard(Vehicle vehicle, _GarageActions actions) => VehicleCard(
     key: GarageScreen.vehicleCardKey(vehicle.id),
     vehicle: vehicle,
     asOf: CalendarDate.today(now: widget.now),
-    onAction: (action) => _handleVehicleAction(action, vehicle),
+    onAction: (action) => actions.handle(action, vehicle),
   );
+}
 
-  Future<void> _handleVehicleAction(VehicleAction action, Vehicle v) async {
-    switch (action) {
-      case .edit:
-        await _openVehicleForm(vehicle: v);
-        return;
-      case .delete:
-        await _deleteVehicle(v);
-        return;
-      case .services:
-        await _openServices(v);
-        return;
-      case .newService:
-        await _openServiceForm(v);
-        return;
-      case .schedules:
-        await _openSchedules(v);
-        return;
-    }
+class const _GarageActions({
+  required final BuildContext context,
+  required final Now now,
+  required final Future<void> Function() reload,
+  required final Future<void> Function(String) delete,
+}) {
+  Future<void> openVehicleForm({Vehicle? vehicle}) async {
+    final refresh = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => VehicleFormScreen(now: now, vehicle: vehicle, onCreateConflict: reload),
+      ),
+    );
+    if (refresh == true && context.mounted) await reload();
   }
+
+  Future<void> handle(VehicleAction action, Vehicle vehicle) => switch (action) {
+    .edit => openVehicleForm(vehicle: vehicle),
+    .delete => _deleteVehicle(vehicle),
+    .services => _openServices(vehicle),
+    .newService => _openServiceForm(vehicle),
+    .schedules => _openSchedules(vehicle),
+  };
+
+  Future<void> _deleteVehicle(Vehicle vehicle) => confirmDeleteAndRefresh(
+    context: context,
+    title: 'Delete vehicle?',
+    message: 'Delete "${vehicle.name}"? This cannot be undone.',
+    delete: () => delete(vehicle.id),
+    refresh: reload,
+    errorSnackBarKey: GarageScreen.deleteErrorSnackBarKey,
+  );
 
   Future<void> _openSchedules(Vehicle vehicle) =>
       Navigator.of(context)
@@ -144,36 +154,18 @@ class _GarageScreenState extends State<GarageScreen> {
       MaterialPageRoute(
         builder: (_) => ServiceFormScreen(
           vehicle: vehicle,
-          now: widget.now,
+          now: now,
           onViewHistory: () => _openServices(vehicle),
         ),
       ),
     );
-    if (service == null || !mounted) return;
+    if (service == null || !context.mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => OperationScreen(
           vehicleService: VehicleService(vehicle: vehicle, service: service),
         ),
       ),
-    );
-  }
-
-  Future<void> _deleteVehicle(Vehicle v) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => DeleteConfirmationDialog(
-        key: DeleteConfirmationDialog.confirmationKey,
-        title: 'Delete vehicle?',
-        message: 'Delete "${v.name}"? This cannot be undone.',
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    await deleteAndRefresh(
-      context: context,
-      delete: () => _repo.delete(v.id),
-      refresh: _model.load,
-      errorSnackBarKey: GarageScreen.deleteErrorSnackBarKey,
     );
   }
 }

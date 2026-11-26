@@ -2,7 +2,6 @@ import 'package:app/ui/delete_and_refresh.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:shared/model.dart';
-import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/app/schedule_repo.dart';
 import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/list_state_view.dart';
@@ -41,84 +40,77 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Row(
-        children: [
-          const Icon(Icons.event_repeat, size: 30),
-          const SizedBox(width: 10),
-          Expanded(child: Text(widget.vehicle.name, overflow: TextOverflow.ellipsis)),
-        ],
+  Widget build(BuildContext context) {
+    final actions = _ScheduleActions(
+      context: context,
+      vehicle: widget.vehicle,
+      delete: _repo.delete,
+      reload: _model.load,
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            const Icon(Icons.event_repeat, size: 30),
+            const SizedBox(width: 10),
+            Expanded(child: Text(widget.vehicle.name, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
       ),
-    ),
-    body: ListStateView<Schedule>(
-      model: _model,
-      loadingIndicatorKey: ScheduleScreen.loadingIndicatorKey,
-      errorTextKey: ScheduleScreen.errorTextKey,
-      retryButtonKey: ScheduleScreen.retryButtonKey,
-      emptyTextKey: ScheduleScreen.emptyTextKey,
-      errorMessage: 'Error loading schedules',
-      emptyMessage: 'No schedules yet',
-      itemBuilder: _buildScheduleCard,
-    ),
-    floatingActionButton: FloatingActionButton.extended(
-      key: ScheduleScreen.addButtonKey,
-      icon: const Icon(Icons.add),
-      label: const Text('New Schedule'),
-      onPressed: () => _openScheduleForm(),
-    ),
-  );
+      body: ListStateView<Schedule>(
+        model: _model,
+        loadingIndicatorKey: ScheduleScreen.loadingIndicatorKey,
+        errorTextKey: ScheduleScreen.errorTextKey,
+        retryButtonKey: ScheduleScreen.retryButtonKey,
+        emptyTextKey: ScheduleScreen.emptyTextKey,
+        errorMessage: 'Error loading schedules',
+        emptyMessage: 'No schedules yet',
+        itemBuilder: (schedule) => _buildScheduleCard(schedule, actions),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: ScheduleScreen.addButtonKey,
+        icon: const Icon(Icons.add),
+        label: const Text('New Schedule'),
+        onPressed: () => actions.openForm(),
+      ),
+    );
+  }
 
-  ScheduleCard _buildScheduleCard(Schedule schedule) => ScheduleCard(
+  ScheduleCard _buildScheduleCard(Schedule schedule, _ScheduleActions actions) => ScheduleCard(
     key: ScheduleScreen.scheduleKey(schedule.id),
     schedule: schedule,
     mileageUnit: widget.vehicle.mileageUnit,
-    onAction: (action) => _handleScheduleAction(action, schedule),
+    onAction: (action) => actions.handle(action, schedule),
+  );
+}
+
+class const _ScheduleActions({
+  required final BuildContext context,
+  required final Vehicle vehicle,
+  required final Future<void> Function(String) delete,
+  required final Future<void> Function() reload,
+}) {
+  Future<void> handle(ScheduleAction action, Schedule schedule) => switch (action) {
+    .edit => openForm(schedule: schedule),
+    .delete => _deleteSchedule(schedule),
+  };
+
+  Future<void> _deleteSchedule(Schedule schedule) => confirmDeleteAndRefresh(
+    context: context,
+    title: 'Delete schedule?',
+    message: 'Delete "${schedule.name}"? This cannot be undone.',
+    delete: () => delete(schedule.id),
+    refresh: reload,
+    errorSnackBarKey: ScheduleScreen.deleteErrorSnackBarKey,
   );
 
-  Future<void> _handleScheduleAction(ScheduleAction action, Schedule schedule) async {
-    switch (action) {
-      case .edit:
-        await _openScheduleForm(schedule: schedule);
-        return;
-      case .delete:
-        await _deleteSchedule(schedule);
-        return;
-    }
-  }
-
-  Future<void> _deleteSchedule(Schedule schedule) async {
-    final confirmed = await _confirmScheduleDeletion(schedule);
-    if (!confirmed || !mounted) return;
-    await deleteAndRefresh(
-      context: context,
-      delete: () => _repo.delete(schedule.id),
-      refresh: _model.load,
-      errorSnackBarKey: ScheduleScreen.deleteErrorSnackBarKey,
-    );
-  }
-
-  Future<bool> _confirmScheduleDeletion(Schedule schedule) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (_) => DeleteConfirmationDialog(
-          key: DeleteConfirmationDialog.confirmationKey,
-          title: 'Delete schedule?',
-          message: 'Delete "${schedule.name}"? This cannot be undone.',
-        ),
-      ) ??
-      false;
-
-  Future<void> _openScheduleForm({Schedule? schedule}) async {
+  Future<void> openForm({Schedule? schedule}) async {
     final refresh = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => ScheduleFormScreen(
-          vehicle: widget.vehicle,
-          schedule: schedule,
-          onCreateConflict: _model.load,
-        ),
+        builder: (_) =>
+            ScheduleFormScreen(vehicle: vehicle, schedule: schedule, onCreateConflict: reload),
       ),
     );
-    if (refresh == true && mounted) await _model.load();
+    if (refresh == true && context.mounted) await reload();
   }
 }
