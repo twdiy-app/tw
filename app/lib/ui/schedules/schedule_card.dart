@@ -16,6 +16,7 @@ class const ScheduleCard({
     final interval = formatScheduleInterval(schedule, mileageUnit, localizations);
     return Card(
       child: ListTile(
+        titleAlignment: ListTileTitleAlignment.top,
         title: Text(schedule.name),
         trailing: PopupMenuButton<ScheduleAction>(
           key: ScheduleCard.menuKey(schedule.id),

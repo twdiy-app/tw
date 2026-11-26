@@ -20,6 +20,7 @@ class const VehicleCard({
         mainAxisSize: .min,
         children: [
           ListTile(
+            titleAlignment: ListTileTitleAlignment.top,
             title: Text(vehicle.name),
             subtitle: Text('${age.years > 0 ? '${age.years} yr ' : ''}${age.months} mon old'),
             trailing: PopupMenuButton<VehicleAction>(

@@ -15,6 +15,7 @@ class const ServiceCard({
     final localizations = MaterialLocalizations.of(context);
     return Card(
       child: ListTile(
+        titleAlignment: ListTileTitleAlignment.top,
         onTap: () => onAction(ServiceAction.operations),
         title: ServiceInfoText(service: service, mileageUnit: mileageUnit),
         trailing: PopupMenuButton<ServiceAction>(
