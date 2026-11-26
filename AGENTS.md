@@ -13,7 +13,7 @@ Use TDD whenever possible. Complete one cycle at a time. Stop after **each** ste
 
 1. **Red.** Write one minimal test for the next required behavior. Run it and verify that it fails for the expected reason. Stop for review.
 2. **Green.** Make the smallest implementation change that makes the test pass. Run the test and verify that it passes. Stop for review.
-3. **Refactor.** This step is mandatory. Refactor the changed code and tests for readability and to remove duplication while preserving behavior. Rerun the relevant tests. If there is no useful refactoring to make, explain what you checked. Stop for review.
+3. **Refactor.** This step is mandatory. Refactor the changed code and tests for readability and to remove duplication while preserving behavior. Rerun the relevant tests. If there is no useful refactoring to make, explain what you checked. Stop for review. Repeat this step if possible before continuing the TDD loop.
 
 Repeat the cycle until the requested behavior is complete. If TDD is impractical for a particular change, explain why.
 
