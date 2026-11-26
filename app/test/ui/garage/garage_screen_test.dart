@@ -26,6 +26,53 @@ void main() {
       expect(find.text('1 yr 0 mon old'), findsOneWidget);
     });
 
+    testWidgets('shows overdue and due-soon schedules on the matching vehicle card', (
+      tester,
+    ) async {
+      final vehicle = Vehicle(
+        'vehicle-id',
+        name: 'Civic',
+        manufactureDate: CalendarDate(2008),
+        mileageUnit: .km,
+        odometer: Odometer(date: CalendarDate(2009, 10, 14), value: 20000),
+      );
+      final harness = Harness(initialVehicles: [vehicle, samples.santaFe]);
+      harness.scheduleRepo.schedules.addAll({
+        'brakes': Schedule(
+          id: 'brakes',
+          vehicleId: vehicle.id,
+          name: 'Brakes',
+          intervalDistance: null,
+          intervalMonths: 6,
+          details: 'Check the pads',
+          nextDue: (date: CalendarDate(2009, 10, 16), odometer: null),
+        ),
+        'oil': Schedule(
+          id: 'oil',
+          vehicleId: vehicle.id,
+          name: 'Oil change',
+          intervalDistance: 5000,
+          intervalMonths: null,
+          details: 'Replace the filter',
+          nextDue: (date: null, odometer: 19800),
+        ),
+      });
+
+      await harness.pumpLoadedScreen(tester);
+
+      final card = GarageRobot(tester).findVehicleCard(vehicle.id);
+      final overdue = find.descendant(
+        of: card,
+        matching: find.text('Oil change — overdue by 200 km'),
+      );
+      final soon = find.descendant(of: card, matching: find.text('Brakes — due in 1 day'));
+      expect(overdue, findsOneWidget);
+      expect(soon, findsOneWidget);
+      expect(tester.getTopLeft(overdue).dy, lessThan(tester.getTopLeft(soon).dy));
+      expect(find.text('Check the pads'), findsNothing);
+      expect(find.text('Replace the filter'), findsNothing);
+    });
+
     testWidgets('displays the user name and updates it on rebuild', (WidgetTester tester) async {
       final harness = Harness();
       await harness.pumpLoadedScreen(tester, userName: 'First');
