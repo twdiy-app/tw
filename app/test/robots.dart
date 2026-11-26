@@ -13,10 +13,9 @@ import 'package:app/ui/welcome/welcome_screen.dart';
 import 'package:app/ui/services/service_screen.dart';
 import 'package:app/ui/services/service_form_screen.dart';
 import 'package:app/ui/services/service_card.dart';
-import 'package:app/ui/services/service_delete_dialog.dart';
+import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/ui/operations/operation_screen.dart';
 import 'package:app/ui/operations/operation_card.dart';
-import 'package:app/ui/operations/operation_delete_dialog.dart';
 import 'package:app/ui/operations/operation_form_screen.dart';
 import 'package:app/ui/operations/service_info_text.dart';
 import 'package:app/ui/schedules/schedule_autocomplete_item.dart';
@@ -292,11 +291,8 @@ class ScheduleFormRobot(super.tester) extends TestRobot {
 
 class ServiceRobot(super.tester) extends TestRobot {
   final findNewServiceButton = find.byKey(ServiceScreen.addButtonKey);
-  final findDeleteConfirmation = find.byKey(ServiceDeleteDialog.confirmationKey);
+  final findDeleteConfirmation = find.byKey(DeleteConfirmationDialog.confirmationKey);
   final findDeleteError = find.byKey(ServiceScreen.deleteErrorSnackBarKey);
-
-  ServiceDeleteDialog get deleteDialog =>
-      tester.widget<ServiceDeleteDialog>(findDeleteConfirmation);
 
   Future<void> tapNewService({PumpMode pump = .settle}) async {
     await tester.tap(findNewServiceButton);
@@ -324,12 +320,12 @@ class ServiceRobot(super.tester) extends TestRobot {
   Future<void> tapServiceMenuDelete(String id) => _tapServiceMenuAction(id, .delete);
 
   Future<void> confirmServiceDeletion({PumpMode pump = .frame}) async {
-    await tester.tap(find.byKey(ServiceDeleteDialog.deleteButtonKey));
+    await tester.tap(find.byKey(DeleteConfirmationDialog.deleteButtonKey));
     await pumpAfterAction(pump);
   }
 
   Future<void> cancelServiceDeletion() async {
-    await tester.tap(find.byKey(ServiceDeleteDialog.cancelButtonKey));
+    await tester.tap(find.byKey(DeleteConfirmationDialog.cancelButtonKey));
     await tester.pumpAndSettle();
   }
 
@@ -365,7 +361,7 @@ class OperationRobot(super.tester) extends TestRobot {
     await pumpAfterAction(pump);
   }
 
-  final findDeleteConfirmation = find.byKey(OperationDeleteDialog.confirmationKey);
+  final findDeleteConfirmation = find.byKey(DeleteConfirmationDialog.confirmationKey);
   final findDeleteError = find.byKey(OperationScreen.deleteErrorSnackBarKey);
 
   Future<void> tapOperationMenuEdit(String id) => _tapOperationMenuAction(id, .edit);
@@ -388,12 +384,12 @@ class OperationRobot(super.tester) extends TestRobot {
   }
 
   Future<void> confirmOperationDeletion({PumpMode pump = .settle}) async {
-    await tester.tap(find.byKey(OperationDeleteDialog.deleteButtonKey));
+    await tester.tap(find.byKey(DeleteConfirmationDialog.deleteButtonKey));
     await pumpAfterAction(pump);
   }
 
   Future<void> cancelOperationDeletion() async {
-    await tester.tap(find.byKey(OperationDeleteDialog.cancelButtonKey));
+    await tester.tap(find.byKey(DeleteConfirmationDialog.cancelButtonKey));
     await tester.pumpAndSettle();
   }
 

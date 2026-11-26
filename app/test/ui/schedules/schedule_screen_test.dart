@@ -5,7 +5,7 @@ import 'package:shared/model.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/schedules/schedule_screen.dart';
-import 'package:app/ui/schedules/schedule_delete_dialog.dart';
+import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/ui/schedules/schedule_form_screen.dart';
 
 import '../../robots.dart';
@@ -249,11 +249,11 @@ void main() {
 
       await schedules.tapScheduleMenuDelete(inspection.id);
 
-      final dialog = find.byKey(ScheduleDeleteDialog.confirmationKey);
+      final dialog = find.byKey(DeleteConfirmationDialog.confirmationKey);
       expect(dialog, findsOneWidget);
       expect(harness.repo.schedules, hasLength(2));
 
-      await tester.tap(find.byKey(ScheduleDeleteDialog.cancelButtonKey));
+      await tester.tap(find.byKey(DeleteConfirmationDialog.cancelButtonKey));
       await tester.pumpAndSettle();
 
       expect(dialog, findsNothing);
@@ -273,7 +273,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      expect(find.byKey(ScheduleDeleteDialog.confirmationKey), findsNothing);
+      expect(find.byKey(DeleteConfirmationDialog.confirmationKey), findsNothing);
       expectSchedulesVisible([samples.oilChange]);
       expect(harness.repo.schedules[samples.oilChange.id], same(samples.oilChange));
       expect(harness.repo.listCalls, equals(1));
@@ -296,7 +296,7 @@ void main() {
       final pending = harness.repo.pauseNextDelete();
       await harness.pumpLoadedScreen(tester);
       await schedules.tapScheduleMenuDelete(inspection.id);
-      await tester.tap(find.byKey(ScheduleDeleteDialog.deleteButtonKey));
+      await tester.tap(find.byKey(DeleteConfirmationDialog.deleteButtonKey));
       await tester.pump();
 
       expect(harness.repo.schedules, hasLength(3));
@@ -319,10 +319,10 @@ void main() {
       await harness.pumpLoadedScreen(tester);
       await ScheduleRobot(tester).tapScheduleMenuDelete(samples.oilChange.id);
 
-      await tester.tap(find.byKey(ScheduleDeleteDialog.deleteButtonKey));
+      await tester.tap(find.byKey(DeleteConfirmationDialog.deleteButtonKey));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(ScheduleDeleteDialog.confirmationKey), findsNothing);
+      expect(find.byKey(DeleteConfirmationDialog.confirmationKey), findsNothing);
       expect(findScheduleScreen, findsOneWidget);
       expect(harness.repo.schedules, isEmpty);
       expect(find.byKey(ScheduleScreen.scheduleKey(samples.oilChange.id)), findsNothing);
@@ -342,7 +342,7 @@ void main() {
         final pending = harness.repo.pauseNextDelete();
         await harness.pumpLoadedScreen(tester);
         await schedules.tapScheduleMenuDelete(samples.oilChange.id);
-        await tester.tap(find.byKey(ScheduleDeleteDialog.deleteButtonKey));
+        await tester.tap(find.byKey(DeleteConfirmationDialog.deleteButtonKey));
         await tester.pump();
         expect(harness.repo.listCalls, equals(1));
 

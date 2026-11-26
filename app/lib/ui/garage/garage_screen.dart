@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:app/app/vehicle_service.dart';
 import 'package:shared/model.dart';
-import 'package:app/ui/garage/vehicle_delete_dialog.dart';
+import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/app/vehicle_repo.dart';
 import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/loading_view.dart';
@@ -176,7 +176,11 @@ class _GarageScreenState extends State<GarageScreen> {
   Future<void> _deleteVehicle(Vehicle v) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => VehicleDeleteDialog(key: VehicleDeleteDialog.confirmationKey, vehicle: v),
+      builder: (_) => DeleteConfirmationDialog(
+        key: DeleteConfirmationDialog.confirmationKey,
+        title: 'Delete vehicle?',
+        message: 'Delete "${v.name}"? This cannot be undone.',
+      ),
     );
     if (confirmed != true || !mounted) return;
     await deleteAndRefresh(

@@ -6,7 +6,7 @@ import 'package:app/ui/error_retry_view.dart';
 import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/operations/operation_card.dart';
-import 'package:app/ui/operations/operation_delete_dialog.dart';
+import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/ui/operations/operation_form_screen.dart';
 import 'package:app/ui/operations/service_info_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -130,9 +130,10 @@ class _OperationScreenState extends State<OperationScreen> {
     final confirmed =
         await showDialog<bool>(
           context: context,
-          builder: (_) => OperationDeleteDialog(
-            key: OperationDeleteDialog.confirmationKey,
-            operation: operation,
+          builder: (_) => DeleteConfirmationDialog(
+            key: DeleteConfirmationDialog.confirmationKey,
+            title: 'Delete operation?',
+            message: 'Delete "${operation.name}"? This cannot be undone.',
           ),
         ) ??
         false;

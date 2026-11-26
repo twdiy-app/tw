@@ -402,8 +402,6 @@ void main() {
             await services.tapServiceMenuDelete(service.id);
 
             expect(services.findDeleteConfirmation, findsOneWidget);
-            expect(services.deleteDialog.service, same(service));
-            expect(services.deleteDialog.mileageUnit, equals(vehicle.mileageUnit));
             expect(harness.repo.deleteCalls, equals(0));
             if (dismiss) {
               await services.dismissServiceDeletion();
@@ -440,6 +438,7 @@ void main() {
         await harness.pumpLoadedScreen(tester);
         await services.tapServiceMenuDelete(inspection.id);
 
+        expect(find.text('Delete this service? This cannot be undone.'), findsOneWidget);
         await services.confirmServiceDeletion();
 
         expect(harness.repo.deleteCalls, equals(1));

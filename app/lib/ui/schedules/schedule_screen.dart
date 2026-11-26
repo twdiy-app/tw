@@ -2,7 +2,7 @@ import 'package:app/ui/delete_and_refresh.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:shared/model.dart';
-import 'package:app/ui/schedules/schedule_delete_dialog.dart';
+import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/app/schedule_repo.dart';
 import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/loading_view.dart';
@@ -115,8 +115,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   Future<bool> _confirmScheduleDeletion(Schedule schedule) async =>
       await showDialog<bool>(
         context: context,
-        builder: (_) =>
-            ScheduleDeleteDialog(key: ScheduleDeleteDialog.confirmationKey, schedule: schedule),
+        builder: (_) => DeleteConfirmationDialog(
+          key: DeleteConfirmationDialog.confirmationKey,
+          title: 'Delete schedule?',
+          message: 'Delete "${schedule.name}"? This cannot be undone.',
+        ),
       ) ??
       false;
 

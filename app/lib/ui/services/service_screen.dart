@@ -11,7 +11,7 @@ import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/operations/operation_screen.dart';
 import 'package:app/ui/services/service_card.dart';
-import 'package:app/ui/services/service_delete_dialog.dart';
+import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/ui/services/service_form_screen.dart';
 
 class const ServiceScreen({super.key, required final Vehicle vehicle}) extends StatefulWidget {
@@ -128,8 +128,15 @@ class _ServiceScreenState extends State<ServiceScreen> {
   }
 
   Future<void> _deleteService(Service service) async {
-    final confirmed = await _confirmServiceDeletion(service);
-    if (!confirmed || !mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => const DeleteConfirmationDialog(
+        key: DeleteConfirmationDialog.confirmationKey,
+        title: 'Delete service?',
+        message: 'Delete this service? This cannot be undone.',
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     await deleteAndRefresh(
       context: context,
       delete: () => _repo.delete(service.id),
@@ -137,17 +144,6 @@ class _ServiceScreenState extends State<ServiceScreen> {
       errorSnackBarKey: ServiceScreen.deleteErrorSnackBarKey,
     );
   }
-
-  Future<bool> _confirmServiceDeletion(Service service) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (_) => ServiceDeleteDialog(
-          key: ServiceDeleteDialog.confirmationKey,
-          service: service,
-          mileageUnit: widget.vehicle.mileageUnit,
-        ),
-      ) ??
-      false;
 
   Future<void> _openServiceForm({Service? service}) async {
     final savedService = await Navigator.of(context).push<Service>(

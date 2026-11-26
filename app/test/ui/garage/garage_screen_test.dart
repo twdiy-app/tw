@@ -6,7 +6,7 @@ import 'package:shared/time.dart';
 import 'package:app/testing/stub.dart' as stub;
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/ui/garage/garage_screen.dart';
-import 'package:app/ui/garage/vehicle_delete_dialog.dart';
+import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/ui/garage/vehicle_form_screen.dart';
 
 import '../../robots.dart';
@@ -462,7 +462,7 @@ void main() {
 
         expect(harness.repo.vehicles.containsKey(vehicle.id), isTrue);
         expect(garage.findVehicleCard(vehicle.id), findsOneWidget);
-        expect(find.byKey(VehicleDeleteDialog.confirmationKey), findsNothing);
+        expect(find.byKey(DeleteConfirmationDialog.confirmationKey), findsNothing);
       });
 
       testWidgets('confirming deletion removes the vehicle and refreshes the list', (
@@ -481,7 +481,7 @@ void main() {
 
         expect(harness.repo.vehicles.containsKey(vehicle.id), isFalse);
         expect(garage.findVehicleCard(vehicle.id), findsNothing);
-        expect(find.byKey(VehicleDeleteDialog.confirmationKey), findsNothing);
+        expect(find.byKey(DeleteConfirmationDialog.confirmationKey), findsNothing);
       });
 
       testWidgets('failed deletion shows feedback and preserves the vehicle', (
