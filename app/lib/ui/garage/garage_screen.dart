@@ -6,8 +6,7 @@ import 'package:shared/model.dart';
 import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/app/vehicle_repo.dart';
 import 'package:app/ui/list_view_model.dart';
-import 'package:app/ui/loading_view.dart';
-import 'package:app/ui/error_retry_view.dart';
+import 'package:app/ui/list_state_view.dart';
 import 'package:app/ui/garage/vehicle_card.dart';
 import 'package:app/ui/schedules/schedule_screen.dart';
 import 'package:app/ui/services/service_screen.dart';
@@ -76,29 +75,16 @@ class _GarageScreenState extends State<GarageScreen> {
         ),
       ],
     ),
-    body: ListenableBuilder(
-      listenable: _model,
-      builder: (_, _) {
-        if (_model.isLoading) {
-          return const LoadingView(indicatorKey: GarageScreen.loadingIndicatorKey);
-        }
-        if (_model.hasError) {
-          return ErrorRetryView(
-            message: 'Error loading vehicles',
-            errorTextKey: GarageScreen.errorTextKey,
-            retryButtonKey: GarageScreen.retryButtonKey,
-            onRetry: _model.load,
-            mainAxisSize: .max,
-          );
-        }
-        if (_model.items.isEmpty) {
-          return Center(child: Text('No vehicles yet', key: GarageScreen.emptyTextKey));
-        }
-        return ListView.builder(
-          itemCount: _model.items.length,
-          itemBuilder: (_, index) => _buildVehicleCard(_model.items[index]),
-        );
-      },
+    body: ListStateView<Vehicle>(
+      model: _model,
+      loadingIndicatorKey: GarageScreen.loadingIndicatorKey,
+      errorTextKey: GarageScreen.errorTextKey,
+      retryButtonKey: GarageScreen.retryButtonKey,
+      emptyTextKey: GarageScreen.emptyTextKey,
+      errorMessage: 'Error loading vehicles',
+      emptyMessage: 'No vehicles yet',
+      itemBuilder: _buildVehicleCard,
+      errorMainAxisSize: .max,
     ),
     floatingActionButton: FloatingActionButton.extended(
       key: GarageScreen.addButtonKey,

@@ -5,8 +5,7 @@ import 'package:shared/model.dart';
 import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/app/schedule_repo.dart';
 import 'package:app/ui/list_view_model.dart';
-import 'package:app/ui/loading_view.dart';
-import 'package:app/ui/error_retry_view.dart';
+import 'package:app/ui/list_state_view.dart';
 import 'package:app/ui/schedules/schedule_card.dart';
 import 'package:app/ui/schedules/schedule_form_screen.dart';
 
@@ -52,28 +51,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         ],
       ),
     ),
-    body: ListenableBuilder(
-      listenable: _model,
-      builder: (_, _) {
-        if (_model.isLoading) {
-          return const LoadingView(indicatorKey: ScheduleScreen.loadingIndicatorKey);
-        }
-        if (_model.hasError) {
-          return ErrorRetryView(
-            message: 'Error loading schedules',
-            errorTextKey: ScheduleScreen.errorTextKey,
-            retryButtonKey: ScheduleScreen.retryButtonKey,
-            onRetry: _model.load,
-          );
-        }
-        if (_model.items.isEmpty) {
-          return const Center(child: Text('No schedules yet', key: ScheduleScreen.emptyTextKey));
-        }
-        return ListView.builder(
-          itemCount: _model.items.length,
-          itemBuilder: (_, index) => _buildScheduleCard(_model.items[index]),
-        );
-      },
+    body: ListStateView<Schedule>(
+      model: _model,
+      loadingIndicatorKey: ScheduleScreen.loadingIndicatorKey,
+      errorTextKey: ScheduleScreen.errorTextKey,
+      retryButtonKey: ScheduleScreen.retryButtonKey,
+      emptyTextKey: ScheduleScreen.emptyTextKey,
+      errorMessage: 'Error loading schedules',
+      emptyMessage: 'No schedules yet',
+      itemBuilder: _buildScheduleCard,
     ),
     floatingActionButton: FloatingActionButton.extended(
       key: ScheduleScreen.addButtonKey,

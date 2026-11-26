@@ -6,9 +6,8 @@ import 'package:shared/model.dart';
 import 'package:app/app/repository_provider.dart';
 import 'package:app/app/vehicle_service.dart';
 import 'package:app/app/service_repo.dart';
-import 'package:app/ui/error_retry_view.dart';
+import 'package:app/ui/list_state_view.dart';
 import 'package:app/ui/list_view_model.dart';
-import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/operations/operation_screen.dart';
 import 'package:app/ui/services/service_card.dart';
 import 'package:app/ui/delete_confirmation_dialog.dart';
@@ -57,28 +56,15 @@ class _ServiceScreenState extends State<ServiceScreen> {
         ],
       ),
     ),
-    body: ListenableBuilder(
-      listenable: _model,
-      builder: (_, _) {
-        if (_model.isLoading) {
-          return const LoadingView(indicatorKey: ServiceScreen.loadingIndicatorKey);
-        }
-        if (_model.hasError) {
-          return ErrorRetryView(
-            message: 'Error loading services',
-            errorTextKey: ServiceScreen.errorTextKey,
-            retryButtonKey: ServiceScreen.retryButtonKey,
-            onRetry: _model.load,
-          );
-        }
-        if (_model.items.isEmpty) {
-          return const Center(child: Text('No services yet', key: ServiceScreen.emptyTextKey));
-        }
-        return ListView.builder(
-          itemCount: _model.items.length,
-          itemBuilder: (_, index) => _buildServiceCard(_model.items[index]),
-        );
-      },
+    body: ListStateView<Service>(
+      model: _model,
+      loadingIndicatorKey: ServiceScreen.loadingIndicatorKey,
+      errorTextKey: ServiceScreen.errorTextKey,
+      retryButtonKey: ServiceScreen.retryButtonKey,
+      emptyTextKey: ServiceScreen.emptyTextKey,
+      errorMessage: 'Error loading services',
+      emptyMessage: 'No services yet',
+      itemBuilder: _buildServiceCard,
     ),
     floatingActionButton: FloatingActionButton.extended(
       key: ServiceScreen.addButtonKey,
