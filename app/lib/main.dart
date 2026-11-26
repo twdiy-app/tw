@@ -20,7 +20,8 @@ void main() {
 }
 
 TwApp _realApp() {
-  final uriDesign = StandardUriDesign(Uri.parse('https://api.twdiy.app/api/v0'));
+  const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'https://api.twdiy.app/api/v0');
+  final uriDesign = StandardUriDesign(Uri.parse(apiUrl));
   final handler = http.Client().sendInterop;
   final twApiClient = TwApiClient(uriDesign, handler);
   return TwApp(

@@ -87,3 +87,39 @@ docker buildx build --platform linux/amd64,linux/arm64 \
 
 The single-platform build targets Docker's default build platform. For a local
 ARM64 image, add `--platform linux/arm64` to `docker build`.
+
+## Web app deployment
+
+Use `make push-web` and `make deploy-web` to deploy the Flutter web app as an
+independent Helm release. The [web deployment guide](app/README.md#deploying-the-web-app)
+covers the registry settings and Cloudflare Tunnel route for `web.twdiy.app`.
+
+## Local web app and persistent database
+
+Register `http://localhost:8080/auth/google/callback` as an authorized redirect
+URI on a Google OAuth **Web application** client. Copy `env.local.example` to
+`.env.local` and fill in the client ID and secret. Sign-in requires access to
+Google.
+
+From the repository root:
+
+```sh
+make build-local-web
+docker compose --env-file .env.local -f compose.local.yaml up --build -d
+```
+
+Open [http://localhost:8080](http://localhost:8080). Only the web port is
+published, on loopback. Nginx serves the bundled Flutter assets and forwards
+API and OAuth callback requests to the server over the Compose network.
+
+The first command needs the local Flutter SDK and builds the web image.
+Compose builds the server image and runs all three services in Docker. For
+subsequent starts with the same images, omit `--build` and skip the Make step.
+Run `make build-local-web` again after changing the web app.
+
+```sh
+docker compose --env-file .env.local -f compose.local.yaml down
+```
+
+A normal shutdown preserves PostgreSQL data in the `tw-local_postgres-data`
+volume. Use `down --volumes` only when you intend to erase the local database.

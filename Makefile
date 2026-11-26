@@ -13,9 +13,16 @@ SERVER_IMAGE_TAG ?= local
 SERVER_PLATFORM ?=
 SERVER_IMAGE_REF = $(if $(strip $(REGISTRY)),$(REGISTRY)/)$(SERVER_IMAGE):$(SERVER_IMAGE_TAG)
 
+WEB_IMAGE ?= tw-web
+WEB_IMAGE_TAG ?= local
+WEB_PLATFORM ?= $(SERVER_PLATFORM)
+WEB_IMAGE_REF = $(if $(strip $(REGISTRY)),$(REGISTRY)/)$(WEB_IMAGE):$(WEB_IMAGE_TAG)
+
 KUBE_CONTEXT ?=
 KUBE_NAMESPACE ?= tw
 SERVER_RELEASE ?= api
+WEB_RELEASE ?= web
+WEB_VALUES_FILE ?=
 INGRESS_RELEASE ?= edge
 INGRESS_VALUES_FILE ?=
 SERVER_VALUES_FILE ?=
@@ -28,7 +35,8 @@ COMPOSE = $(DOCKER) compose -f "$(ROOT)/server/docker-compose.yml"
         analyze analyze-app analyze-shared analyze-server \
         format format-app format-shared format-server \
         format-check format-check-app format-check-shared format-check-server \
-        db-start db-stop build-server push-server check-server-registry deploy-server deploy-ingress
+        db-start db-stop build-server push-server check-registry deploy-server deploy-ingress \
+        build-web build-local-web push-web deploy-web check-server-registry
 
 help:
 	@printf '%s\n' \
@@ -42,7 +50,11 @@ help:
 	  'make build-server  Build the server image using optional root .env settings' \
 	  'make push-server   Build and push the server image (requires REGISTRY)' \
 	  'make deploy-server Deploy the server using a local Helm values file' \
-	  'make deploy-ingress Deploy ingress using a local Helm values file'
+	  'make deploy-ingress Deploy ingress using a local Helm values file' \
+	  'make build-web     Build the Flutter web image using optional root .env settings' \
+	  'make build-local-web Build the web image for the local Compose stack' \
+	  'make push-web      Build and push the web image (requires REGISTRY)' \
+	  'make deploy-web    Deploy the web app using a local Helm values file'
 
 test: test-app test-shared test-server
 
@@ -88,23 +100,38 @@ push-server: check-server-registry
 	$(MAKE) build-server
 	$(DOCKER) push "$(SERVER_IMAGE_REF)"
 
-check-server-registry:
+check-server-registry: check-registry
+
+check-registry:
 	@test -n "$(strip $(REGISTRY))" || { echo 'Set REGISTRY in .env or pass REGISTRY=host:port to make.' >&2; exit 1; }
 
-deploy-server:
+define deploy-chart
 	@test -n "$(strip $(KUBE_CONTEXT))" || { echo 'Set KUBE_CONTEXT in .env or on the make command line.' >&2; exit 1; }
-	@test -n "$(strip $(SERVER_VALUES_FILE))" || { echo 'Set SERVER_VALUES_FILE to a local Helm values file.' >&2; exit 1; }
-	@test -r "$(SERVER_VALUES_FILE)" || { echo 'SERVER_VALUES_FILE must point to a readable file.' >&2; exit 1; }
-	$(HELM) --kube-context "$(KUBE_CONTEXT)" upgrade --install "$(SERVER_RELEASE)" "$(ROOT)/server/helm/server" \
+	@test -n "$(strip $($(3)))" || { echo 'Set $(3) to a local Helm values file.' >&2; exit 1; }
+	@test -r "$($(3))" || { echo '$(3) must point to a readable file.' >&2; exit 1; }
+	$(HELM) --kube-context "$(KUBE_CONTEXT)" upgrade --install "$(1)" "$(ROOT)/$(2)" \
 	  --namespace "$(KUBE_NAMESPACE)" \
-	  --values "$(SERVER_VALUES_FILE)" \
+	  --values "$($(3))" \
 	  --wait --timeout 5m
+endef
+
+deploy-server:
+	$(call deploy-chart,$(SERVER_RELEASE),server/helm/server,SERVER_VALUES_FILE)
 
 deploy-ingress:
-	@test -n "$(strip $(KUBE_CONTEXT))" || { echo 'Set KUBE_CONTEXT in .env or on the make command line.' >&2; exit 1; }
-	@test -n "$(strip $(INGRESS_VALUES_FILE))" || { echo 'Set INGRESS_VALUES_FILE to a local Helm values file.' >&2; exit 1; }
-	@test -r "$(INGRESS_VALUES_FILE)" || { echo 'INGRESS_VALUES_FILE must point to a readable file.' >&2; exit 1; }
-	$(HELM) --kube-context "$(KUBE_CONTEXT)" upgrade --install "$(INGRESS_RELEASE)" "$(ROOT)/helm/ingress" \
-	  --namespace "$(KUBE_NAMESPACE)" \
-	  --values "$(INGRESS_VALUES_FILE)" \
-	  --wait --timeout 5m
+	$(call deploy-chart,$(INGRESS_RELEASE),helm/ingress,INGRESS_VALUES_FILE)
+
+build-web:
+	cd "$(ROOT)/app" && $(FLUTTER) build web --release $(WEB_BUILD_FLAGS)
+	$(DOCKER) build $(if $(strip $(WEB_PLATFORM)),--platform "$(WEB_PLATFORM)") -f "$(ROOT)/app/Dockerfile" -t "$(WEB_IMAGE_REF)" "$(ROOT)"
+
+build-local-web:
+	$(MAKE) build-web REGISTRY= WEB_IMAGE=tw-web WEB_IMAGE_TAG=compose-local WEB_PLATFORM= \
+	  WEB_BUILD_FLAGS="--dart-define=API_URL=http://localhost:8080/api/v0 --no-web-resources-cdn"
+
+push-web: check-registry
+	$(MAKE) build-web
+	$(DOCKER) push "$(WEB_IMAGE_REF)"
+
+deploy-web:
+	$(call deploy-chart,$(WEB_RELEASE),app/helm/web,WEB_VALUES_FILE)
