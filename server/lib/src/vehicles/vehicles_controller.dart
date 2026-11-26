@@ -128,10 +128,11 @@ class VehiclesController(
   Future<Response> _fetchSchedules(Request request, String vehicleId) async {
     if (Include.fromUri(request.uri).isNotEmpty) return badRequest();
     final userId = request.userId;
-    if (!await _ownedVehicles(userId).existsById(id: vehicleId)) return notFound();
+    final vehicle = await _ownedVehicles(userId).fetchById(id: vehicleId);
+    if (vehicle == null) return notFound();
 
     final schedules = await _ownedSchedules(userId).fetchByVehicleId(vehicleId: vehicleId);
-    return ok(ScheduleResource.collectionWithLastPerformed(schedules));
+    return ok(ScheduleResource.vehicleCollection(schedules, vehicle.manufactureDate));
   }
 
   Future<Response> _fetchServices(Request request, String vehicleId) async {

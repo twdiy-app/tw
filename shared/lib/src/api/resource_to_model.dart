@@ -53,6 +53,7 @@ extension ModelResource on Resource {
       details: attributes['details'] as String,
       isArchived: attributes['is_archived'] as bool? ?? false,
       lastPerformed: service?.toService(),
+      nextDue: _scheduleNextDue(attributes['nextDue'] as Map<String, Object?>?),
     );
   }
 
@@ -62,5 +63,16 @@ extension ModelResource on Resource {
     name: attributes['name'] as String,
     details: attributes['details'] as String,
     scheduleId: one('schedule')?.singleOrNull?.id,
+  );
+}
+
+ScheduleNextDue? _scheduleNextDue(Map<String, Object?>? value) {
+  if (value == null) return null;
+  final date = value['date'];
+  return (
+    date: date == null
+        ? null
+        : CalendarDate.tryParse(date) ?? (throw const FormatException('Invalid nextDue date')),
+    odometer: value['odometer'] as int?,
   );
 }

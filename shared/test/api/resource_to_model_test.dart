@@ -21,6 +21,20 @@ void main() {
     final schedule = resource.toSchedule(included: [unrelatedService, service]);
 
     expect(schedule.lastPerformed, isA<Service>().having((value) => value.id, 'id', service.id));
+    expect(schedule.nextDue, isNull);
+  });
+
+  test('reads nextDue from the schedule attributes', () {
+    final resource = Resource(ResourceType.schedules, 'schedule-id')
+      ..attributes.addAll({
+        'name': 'Oil change',
+        'interval_months': 6,
+        'details': '',
+        'nextDue': {'date': '2026-07-10'},
+      })
+      ..relationships['vehicle'] = ToOne(Identifier(ResourceType.vehicles, 'vehicle-id'));
+
+    expect(resource.toSchedule().nextDue, (date: CalendarDate(2026, 7, 10), odometer: null));
   });
 
   group('Vehicle odometer parsing', () {

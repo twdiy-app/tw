@@ -24,20 +24,24 @@ void main() {
   Future<Schedule> createSchedule() =>
       client.createSchedule(vehicle.id, name: 'Oil', intervalDistance: 5000, intervalMonths: 6);
 
-  test('listSchedules returns the linked service over a newer unrelated service', () async {
-    final schedule = await createSchedule();
-    final linkedService = await client.createService(
-      vehicle.id,
-      date: CalendarDate(2024, 1, 10),
-      odometer: 12000,
-    );
-    await client.createOperation(linkedService.id, scheduleId: schedule.id);
-    await client.createService(vehicle.id, date: CalendarDate(2024, 2, 10), odometer: 12500);
+  test(
+    'listSchedules bases nextDue on the linked service over a newer unrelated service',
+    () async {
+      final schedule = await createSchedule();
+      final linkedService = await client.createService(
+        vehicle.id,
+        date: CalendarDate(2023, 8, 31),
+        odometer: 12000,
+      );
+      await client.createOperation(linkedService.id, scheduleId: schedule.id);
+      await client.createService(vehicle.id, date: CalendarDate(2024, 2, 10), odometer: 12500);
 
-    final listed = (await client.listSchedules(vehicle.id)).single;
+      final listed = (await client.listSchedules(vehicle.id)).single;
 
-    expect(listed.lastPerformed?.id, linkedService.id);
-  });
+      expect(listed.lastPerformed?.id, linkedService.id);
+      expect(listed.nextDue, (date: CalendarDate(2024, 2, 27), odometer: 17000));
+    },
+  );
 
   test('a new vehicle has an empty schedule', () async {
     expect(await client.listSchedules(vehicle.id), isEmpty);
@@ -119,12 +123,14 @@ void main() {
     (label: 'time only', distance: null, months: 6),
     (label: 'distance and time', distance: 5000, months: 6),
   ];
+  final manufactureDate = CalendarDate(2020, 2, 11);
+  final after180Days = CalendarDate(2020, 8, 9);
   for (final unit in MileageUnit.values) {
     for (final interval in intervals) {
       test('create and list a ${unit.name} schedule with ${interval.label}', () async {
         final target = await client.createVehicle(
           name: 'Corolla',
-          manufactureDate: CalendarDate(2020),
+          manufactureDate: manufactureDate,
           mileageUnit: unit,
         );
         final created = await client.createSchedule(
@@ -147,6 +153,8 @@ void main() {
         expect(listed.intervalDistance, interval.distance);
         expect(listed.intervalMonths, interval.months);
         expect(listed.isArchived, isFalse);
+        expect(listed.nextDue?.date, interval.months == null ? null : after180Days);
+        expect(listed.nextDue?.odometer, interval.distance);
         expect(await client.listSchedules(vehicle.id), isEmpty);
       });
     }
