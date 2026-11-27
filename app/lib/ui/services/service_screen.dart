@@ -79,7 +79,7 @@ class _ServiceScreenState extends State<ServiceScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: ServiceScreen.addButtonKey,
         icon: const Icon(Icons.add),
-        label: const Text('New Service'),
+        label: const Text('Log Service'),
         onPressed: () => actions.openForm(),
       ),
     );

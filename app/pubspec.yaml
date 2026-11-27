@@ -67,6 +67,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/brand/torquewrench-logo-dark.png
     - assets/fonts/NotoSans-OFL.txt
 
   # An image asset can refer to one or more resolution-specific "variants", see

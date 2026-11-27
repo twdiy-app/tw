@@ -30,7 +30,6 @@ void main() {
       expect(find.byKey(ServiceScreen.loadingIndicatorKey), findsNothing);
       expectServicesVisible(tester, [samples.santaFeOilService]);
       expect(find.textContaining(' at 120,000 km'), findsOneWidget);
-      expect(find.byType(Divider), findsOneWidget);
       expect(find.text('•'), findsNWidgets(2));
       expect(find.text(samples.oilChangeOperation.name), findsOneWidget);
       expect(find.text(samples.brakeInspectionOperation.name), findsOneWidget);

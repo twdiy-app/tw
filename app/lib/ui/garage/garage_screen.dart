@@ -96,7 +96,7 @@ class _GarageScreenState extends State<GarageScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: GarageScreen.addButtonKey,
         icon: const Icon(Icons.add),
-        label: const Text('New Vehicle'),
+        label: const Text('Add Vehicle'),
         onPressed: () => actions.openVehicleForm(),
       ),
     );

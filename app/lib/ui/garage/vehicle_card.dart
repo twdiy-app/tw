@@ -39,7 +39,7 @@ class const VehicleCard({
                 key: VehicleCard.newServiceButtonKey(vehicle.id),
                 onPressed: () => onAction(VehicleAction.newService),
                 icon: const Icon(Icons.add),
-                label: const Text('New Service'),
+                label: const Text('Log Service'),
               ),
             ),
           ),

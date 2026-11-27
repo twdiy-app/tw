@@ -56,7 +56,6 @@ class const ServiceCard({
                   if (service.details.isNotEmpty)
                     Padding(padding: const EdgeInsets.only(top: 4), child: Text(service.details)),
                   if (service.operations.isNotEmpty) ...[
-                    const Divider(),
                     for (final operation in service.operations)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
