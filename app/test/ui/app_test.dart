@@ -12,6 +12,28 @@ import '../robots.dart';
 
 void main() {
   group('TwApp', () {
+    testWidgets('uses the dark brand theme on a device set to light mode', (tester) async {
+      final dispatcher = tester.platformDispatcher;
+      dispatcher.platformBrightnessTestValue = Brightness.light;
+      addTearDown(dispatcher.clearPlatformBrightnessTestValue);
+
+      await tester.pumpWidget(
+        TwApp(
+          authService: InMemoryAuthService(user: samples.sampleUser),
+          vehicleRepo: InMemoryVehicleRepo(),
+          scheduleRepo: InMemoryScheduleRepo(),
+          serviceRepo: InMemoryServiceRepo(),
+          operationRepo: InMemoryOperationRepo(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final scheme = Theme.of(tester.element(findWelcomeScreen)).colorScheme;
+      expect(scheme.brightness, Brightness.dark);
+      expect(scheme.surface, const Color(0xFF143338));
+      expect(scheme.primary, const Color(0xFFDAEF91));
+    });
+
     _testSessionFlows();
     _testOperationRepository();
   });

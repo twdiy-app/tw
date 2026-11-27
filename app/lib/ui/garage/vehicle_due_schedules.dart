@@ -1,5 +1,6 @@
 import 'package:app/app/repository_provider.dart';
 import 'package:app/app/schedule_alerts.dart';
+import 'package:app/ui/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
 import 'package:shared/time.dart';
@@ -60,10 +61,18 @@ class _VehicleDueSchedulesState extends State<VehicleDueSchedules> {
       .date => '$amount ${amount == 1 ? 'day' : 'days'}',
     };
     final status = alert.isOverdue ? 'overdue by' : 'due in';
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = alert.isOverdue
-        ? (isDark ? Colors.red.shade300 : Colors.red.shade800)
-        : (isDark ? Colors.yellow.shade300 : const Color(0xFF795B00));
-    return Text('${alert.name} — $status $value', style: TextStyle(color: color));
+    final (:fill, :label) = AppColors.scheduleStatus(
+      Theme.of(context).colorScheme,
+      overdue: alert.isOverdue,
+    );
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        margin: const EdgeInsets.only(top: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(12)),
+        child: Text('${alert.name} — $status $value', style: TextStyle(color: label)),
+      ),
+    );
   }
 }

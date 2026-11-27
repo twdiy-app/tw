@@ -9,6 +9,7 @@ import 'package:shared/model.dart';
 import 'package:app/ui/error_retry_view.dart';
 import 'package:app/ui/garage/garage_screen.dart';
 import 'package:app/ui/loading_view.dart';
+import 'package:app/ui/theme/app_theme.dart';
 import 'package:app/ui/welcome/welcome_screen.dart';
 
 class const TwApp({
@@ -41,7 +42,9 @@ class _TwAppState() extends State<TwApp> {
     operationRepo: widget.operationRepo,
     child: MaterialApp(
       title: 'TorqueWrench DIY',
-      theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.deepPurple)),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.dark,
       home: FutureBuilder<User?>(future: _restoration, builder: (_, snapshot) => _home(snapshot)),
     ),
   );
