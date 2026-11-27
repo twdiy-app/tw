@@ -155,4 +155,8 @@ void main() {
 
 class LoginWindowMock extends Mock implements LoginWindow;
 
-class AuthApiMock extends Mock implements AuthApi;
+class AuthApiMock extends Mock implements AuthApi {
+  new() {
+    when(saveSession).thenAnswer((_) async {});
+  }
+}

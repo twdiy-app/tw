@@ -1,6 +1,6 @@
 {
-    "name": "app",
-    "short_name": "app",
+    "name": "TorqueWrench DIY",
+    "short_name": "TorqueWrench DIY",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -97,7 +97,7 @@ build-server:
 
 # Validate before building, including when invoked with make -j.
 push-server: check-server-registry
-	$(MAKE) build-server
+	"$(MAKE)" build-server
 	$(DOCKER) push "$(SERVER_IMAGE_REF)"
 
 check-server-registry: check-registry
@@ -126,11 +126,11 @@ build-web:
 	$(DOCKER) build $(if $(strip $(WEB_PLATFORM)),--platform "$(WEB_PLATFORM)") -f "$(ROOT)/app/Dockerfile" -t "$(WEB_IMAGE_REF)" "$(ROOT)"
 
 build-local-web:
-	$(MAKE) build-web REGISTRY= WEB_IMAGE=tw-web WEB_IMAGE_TAG=compose-local WEB_PLATFORM= \
+	"$(MAKE)" build-web REGISTRY= WEB_IMAGE=tw-web WEB_IMAGE_TAG=compose-local WEB_PLATFORM= \
 	  WEB_BUILD_FLAGS="--dart-define=API_URL=http://localhost:8080/api/v0 --no-web-resources-cdn"
 
 push-web: check-registry
-	$(MAKE) build-web
+	"$(MAKE)" build-web
 	$(DOCKER) push "$(WEB_IMAGE_REF)"
 
 deploy-web:

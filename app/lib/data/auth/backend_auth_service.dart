@@ -14,6 +14,9 @@ class BackendAuthService({
   final Now _now = DateTime.now,
 }) implements AuthService {
   @override
+  Future<User?> restoreSession() => _authApi.restoreSession();
+
+  @override
   Future<User> login({
     Duration pollInterval = const Duration(seconds: 2),
     Duration pollTimeout = const Duration(seconds: 30),
@@ -26,7 +29,10 @@ class BackendAuthService({
       while (_now().isBefore(deadline)) {
         if (window.isClosed) throw UserCancelledException('User cancelled');
         final user = await _authApi.getCurrentUser();
-        if (user != null) return user;
+        if (user != null) {
+          await _authApi.saveSession();
+          return user;
+        }
         await _delayed(pollInterval);
       }
       throw TimeoutException('Login never finished');

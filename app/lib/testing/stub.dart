@@ -12,6 +12,9 @@ import 'package:app/testing/request_gate.dart';
 
 class InMemoryAuthService({required final User _user}) implements AuthService {
   @override
+  Future<User?> restoreSession() async => null;
+
+  @override
   Future<User> login({
     Duration pollInterval = const Duration(seconds: 1),
     Duration pollTimeout = const Duration(seconds: 10),
