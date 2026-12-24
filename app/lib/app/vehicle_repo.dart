@@ -4,6 +4,8 @@ import 'package:shared/time.dart';
 abstract interface class VehicleRepo {
   Future<List<Vehicle>> list();
 
+  Future<Vehicle?> findById(String id);
+
   Future<void> create({
     required String id,
     required String name,
