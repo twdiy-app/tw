@@ -10,6 +10,7 @@ import 'package:app/app/app_dependencies.dart';
 import 'package:app/testing/in_memory_user_repo.dart';
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/garage/sample_garage_dialog.dart';
+import 'package:app/ui/garage/vehicle_form_screen.dart';
 import 'package:app/testing/samples.dart' as samples;
 
 import '../robots.dart';
@@ -46,6 +47,7 @@ void main() {
     _testUnknownLocation();
     _testSessionRedirects();
     _testSessionFlows();
+    _testAddVehicle();
     _testSampleGaragePrompt();
     _testSampleGarageErrors();
     _testOperationRepository();
@@ -101,6 +103,107 @@ TwApp _emptyApp({AuthService? authService, InMemoryUserRepo? userRepo}) {
 void _setInitialLocation(WidgetTester tester, String location) {
   tester.platformDispatcher.defaultRouteNameTestValue = location;
   addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+}
+
+void _testAddVehicle() {
+  const location = '/vehicles/new';
+
+  testWidgets('Add Vehicle changes the URL and Back preserves the garage', (tester) async {
+    final auth = AuthServiceMock()..restoredUser = Future.value(samples.sampleUser);
+    final app = _emptyApp(authService: auth);
+    final repo = app.vehicleRepo as InMemoryVehicleRepo;
+    for (final vehicle in samples.sampleVehicles) {
+      repo.vehicles[vehicle.id] = vehicle;
+    }
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+
+    await GarageRobot(tester).tapNewVehicle();
+    expect(_location(tester, findVehicleFormScreen), location);
+    expect(findGarageScreen, findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(_location(tester, findGarageScreen), '/');
+    expect(findVehicleFormScreen, findsNothing);
+    for (final vehicle in samples.sampleVehicles) {
+      expect(find.text(vehicle.name), findsOneWidget);
+    }
+    expect(repo.listCalls, 1);
+  });
+
+  testWidgets('the new vehicle link survives login and saving refreshes the garage', (
+    tester,
+  ) async {
+    _setInitialLocation(tester, location);
+    final app = _emptyApp();
+    final repo = app.vehicleRepo as InMemoryVehicleRepo;
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+    expect(findVehicleFormScreen, findsNothing);
+    await WelcomeRobot(tester).tapLoginButton(pump: .settle);
+    expect(_location(tester, findVehicleFormScreen), location);
+    expect(_samplePrompt, findsNothing);
+
+    final form = VehicleFormRobot(tester);
+    await form.enterName('New Car');
+    await form.selectMileageUnit('km');
+    await form.selectDayAndConfirm('2');
+    await form.saveForm(pump: .settle);
+
+    expect(_location(tester, findGarageScreen), '/');
+    expect(findVehicleFormScreen, findsNothing);
+    expect(find.text('New Car'), findsOneWidget);
+    expect(repo.listCalls, 2);
+  });
+
+  testWidgets('a create conflict on a direct link keeps the draft and refreshes the garage', (
+    tester,
+  ) async {
+    _setInitialLocation(tester, location);
+    final restored = Completer<User?>();
+    final app = _emptyApp(authService: AuthServiceMock()..restoredUser = restored.future);
+    final repo = app.vehicleRepo as InMemoryVehicleRepo;
+    await tester.pumpWidget(app);
+    expect(findVehicleFormScreen, findsNothing);
+    restored.complete(samples.sampleUser);
+    await tester.pumpAndSettle();
+    expect(_location(tester, findVehicleFormScreen), location);
+
+    final form = VehicleFormRobot(tester);
+    await form.enterName('New Car');
+    await form.selectDayAndConfirm('2');
+    final pending = repo.pauseNextCreate();
+    await form.saveForm();
+    final id = repo.createIds.single;
+    repo.vehicles[id] = Vehicle(
+      id,
+      name: 'New Car',
+      manufactureDate: form.selectedDate!,
+      mileageUnit: .mi,
+    );
+    pending.completeError(Exception('Response lost'));
+    await tester.pumpAndSettle();
+    expect(repo.listCalls, 1);
+
+    await form.saveForm(pump: .settle);
+    expect(_location(tester, findVehicleFormScreen), location);
+    expect(find.byKey(VehicleFormScreen.errorSnackBarKey), findsOneWidget);
+    expect(
+      find.text('This vehicle ID already exists. Go back to check the garage.'),
+      findsOneWidget,
+    );
+    expect(form.name, 'New Car');
+    expect(form.saveButton.enabled, isTrue);
+    expect(repo.createIds, [id, id]);
+    expect(repo.listCalls, 2);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(_location(tester, findGarageScreen), '/');
+    expect(GarageRobot(tester).findVehicleCard(id), findsOneWidget);
+    expect(repo.listCalls, 2);
+  });
 }
 
 void _testUnknownLocation() {

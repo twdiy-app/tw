@@ -10,6 +10,7 @@ import 'package:app/app/vehicle_repo.dart';
 import 'package:app/ui/error_retry_view.dart';
 import 'package:app/ui/garage/garage_screen.dart';
 import 'package:app/ui/garage/sample_garage_dialog.dart';
+import 'package:app/ui/garage/vehicle_form_screen.dart';
 import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/not_found_screen.dart';
 import 'package:app/ui/theme/app_theme.dart';
@@ -31,13 +32,18 @@ class const TwApp({
 }
 
 class _TwAppState() extends State<TwApp> {
+  final _vehicleChanges = _VehicleChanges();
   late final _session = SessionController(widget.authService)..restore();
   late final _router = GoRouter(
     refreshListenable: _session,
     redirect: (_, state) => sessionRedirect(_session.state, state.uri),
     errorBuilder: (context, _) => NotFoundScreen(onHome: () => context.go(garagePath)),
     routes: [
-      GoRoute(path: garagePath, builder: _buildHome),
+      GoRoute(
+        path: garagePath,
+        builder: _buildHome,
+        routes: [GoRoute(path: newVehiclePath, builder: _buildNewVehicle)],
+      ),
       GoRoute(path: loginPath, builder: _buildHome),
     ],
   );
@@ -45,6 +51,7 @@ class _TwAppState() extends State<TwApp> {
   @override
   void dispose() {
     _router.dispose();
+    _vehicleChanges.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -65,15 +72,20 @@ class _TwAppState() extends State<TwApp> {
     ),
   );
 
-  Widget _buildHome(BuildContext context, GoRouterState state) => ListenableBuilder(
+  Widget _buildHome(BuildContext context, GoRouterState state) => _sessionPage(state, _garage);
+
+  Widget _buildNewVehicle(BuildContext context, GoRouterState state) =>
+      _sessionPage(state, (_) => VehicleFormScreen(onChanged: _vehicleChanges.changed));
+
+  Widget _sessionPage(GoRouterState state, Widget Function(SignedIn) signedIn) => ListenableBuilder(
     listenable: _session,
     // The outgoing route stays mounted during a redirect. Only build the destination once.
     builder: (_, _) => sessionRedirect(_session.state, state.uri) == null
-        ? _home(_session.state)
+        ? _screen(_session.state, signedIn)
         : const SizedBox.shrink(),
   );
 
-  Widget _home(SessionState state) => switch (state) {
+  Widget _screen(SessionState state, Widget Function(SignedIn) signedIn) => switch (state) {
     RestoringSession() => const Scaffold(
       body: LoadingView(indicatorKey: ValueKey('session-loading')),
     ),
@@ -86,12 +98,24 @@ class _TwAppState() extends State<TwApp> {
       ),
     ),
     SignedOut() => WelcomeScreen(onLogin: _session.login),
-    SignedIn(:final user, :final fromLogin) => GarageScreen(
+    SignedIn() => signedIn(state),
+  };
+
+  Widget _garage(SignedIn session) {
+    final user = session.user;
+    return GarageScreen(
+      vehicleChanges: _vehicleChanges,
       onLogout: _session.logout,
       userName: user.name,
-      onEmptyGarage: fromLogin && !user.sampleGaragePromptDisabled
+      onEmptyGarage: session.fromLogin && !user.sampleGaragePromptDisabled
           ? (context) => SampleGarageDialog.show(context, user.id)
           : null,
-    ),
-  };
+    );
+  }
+}
+
+class _VehicleChanges extends ChangeNotifier {
+  void changed() {
+    if (hasListeners) notifyListeners();
+  }
 }
