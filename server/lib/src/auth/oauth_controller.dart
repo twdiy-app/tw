@@ -39,19 +39,8 @@ String _successPage(String name) =>
 </head>
 <body>
   <p>Thank you, ${const HtmlEscape(HtmlEscapeMode.element).convert(name)}, you may close this page.</p>
-  <p id="close-status">Closing automatically in <span id="countdown">5</span> seconds.</p>
   <script>
-    let remaining = 5;
-    const countdown = document.getElementById('countdown');
-    const timer = window.setInterval(() => {
-      remaining -= 1;
-      countdown.textContent = remaining;
-      if (remaining === 0) {
-        window.clearInterval(timer);
-        document.getElementById('close-status').textContent = 'You may close this page.';
-        window.close();
-      }
-    }, 1000);
+    window.close();
   </script>
 </body>
 </html>
