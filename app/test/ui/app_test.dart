@@ -43,6 +43,7 @@ void main() {
       expect(await tester.binding.handlePopRoute(), isFalse);
     });
 
+    _testSessionRedirects();
     _testSessionFlows();
     _testSampleGaragePrompt();
     _testSampleGarageErrors();
@@ -70,7 +71,7 @@ void main() {
 }
 
 String _location(WidgetTester tester, Finder screen) =>
-    Router.of(tester.element(screen)).routeInformationProvider!.value.uri.path;
+    Router.of(tester.element(screen)).routeInformationProvider!.value.uri.toString();
 
 Future<void> _openLocation(WidgetTester tester, String location) async {
   final channel = SystemChannels.navigation;
@@ -96,7 +97,44 @@ TwApp _emptyApp({AuthService? authService, InMemoryUserRepo? userRepo}) {
   );
 }
 
-void _testSessionFlows() {
+void _setInitialLocation(WidgetTester tester, String location) {
+  tester.platformDispatcher.defaultRouteNameTestValue = location;
+  addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+}
+
+void _testSessionRedirects() {
+  testWidgets('login returns to the full URL requested before session restoration', (tester) async {
+    const destination = '/?filter=a%26b&sort=name#vehicles';
+    _setInitialLocation(tester, destination);
+    final restoredUser = Completer<User?>();
+    final auth = AuthServiceMock()..restoredUser = restoredUser.future;
+    await tester.pumpWidget(_emptyApp(authService: auth));
+
+    restoredUser.complete(null);
+    await tester.pumpAndSettle();
+    await WelcomeRobot(tester).tapLoginButton(pump: .settle);
+
+    expect(_location(tester, findGarageScreen), destination);
+  });
+
+  testWidgets('restoring a session on the login URL resumes the original destination', (
+    tester,
+  ) async {
+    const destination = '/?filter=due#vehicles';
+    await tester.pumpWidget(_emptyApp());
+    await tester.pumpAndSettle();
+    await _openLocation(tester, destination);
+    final loginUrl = _location(tester, findWelcomeScreen);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    _setInitialLocation(tester, loginUrl);
+    final auth = AuthServiceMock()..restoredUser = Future.value(samples.sampleUser);
+    await tester.pumpWidget(_emptyApp(authService: auth));
+    await tester.pumpAndSettle();
+
+    expect(_location(tester, findGarageScreen), destination);
+  });
+
   testWidgets('opening /login with an active session redirects to the garage', (tester) async {
     final auth = AuthServiceMock()..restoredUser = Future.value(samples.sampleUser);
     await tester.pumpWidget(_emptyApp(authService: auth));
@@ -107,7 +145,9 @@ void _testSessionFlows() {
     expect(findGarageScreen, findsOneWidget);
     expect(_location(tester, findGarageScreen), '/');
   });
+}
 
+void _testSessionFlows() {
   testWidgets('opens the garage when startup restores a user', (tester) async {
     final restoredUser = Completer<User?>();
     await tester.pumpWidget(

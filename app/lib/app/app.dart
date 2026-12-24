@@ -4,6 +4,7 @@ import 'package:app/app/operation_repo.dart';
 import 'package:app/app/schedule_repo.dart';
 import 'package:app/app/service_repo.dart';
 import 'package:app/app/session_controller.dart';
+import 'package:app/app/session_redirect.dart';
 import 'package:app/app/user_repo.dart';
 import 'package:app/app/vehicle_repo.dart';
 import 'package:app/ui/error_retry_view.dart';
@@ -29,24 +30,15 @@ class const TwApp({
 }
 
 class _TwAppState() extends State<TwApp> {
-  static const _garagePath = '/';
-  static const _loginPath = '/login';
-
   late final _session = SessionController(widget.authService)..restore();
   late final _router = GoRouter(
     refreshListenable: _session,
-    redirect: (_, state) => _redirect(state.uri.path),
+    redirect: (_, state) => sessionRedirect(_session.state, state.uri),
     routes: [
-      GoRoute(path: _garagePath, builder: _buildHome),
-      GoRoute(path: _loginPath, builder: _buildHome),
+      GoRoute(path: garagePath, builder: _buildHome),
+      GoRoute(path: loginPath, builder: _buildHome),
     ],
   );
-
-  String? _redirect(String path) => switch ((_session.state, path)) {
-    (SignedOut(), _garagePath) => _loginPath,
-    (SignedIn(), _loginPath) => _garagePath,
-    _ => null,
-  };
 
   @override
   void dispose() {
@@ -74,8 +66,9 @@ class _TwAppState() extends State<TwApp> {
   Widget _buildHome(BuildContext context, GoRouterState state) => ListenableBuilder(
     listenable: _session,
     // The outgoing route stays mounted during a redirect. Only build the destination once.
-    builder: (_, _) =>
-        _redirect(state.uri.path) == null ? _home(_session.state) : const SizedBox.shrink(),
+    builder: (_, _) => sessionRedirect(_session.state, state.uri) == null
+        ? _home(_session.state)
+        : const SizedBox.shrink(),
   );
 
   Widget _home(SessionState state) => switch (state) {
