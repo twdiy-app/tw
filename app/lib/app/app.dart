@@ -11,6 +11,7 @@ import 'package:app/ui/error_retry_view.dart';
 import 'package:app/ui/garage/garage_screen.dart';
 import 'package:app/ui/garage/sample_garage_dialog.dart';
 import 'package:app/ui/loading_view.dart';
+import 'package:app/ui/not_found_screen.dart';
 import 'package:app/ui/theme/app_theme.dart';
 import 'package:app/ui/welcome/welcome_screen.dart';
 import 'package:go_router/go_router.dart';
@@ -34,6 +35,7 @@ class _TwAppState() extends State<TwApp> {
   late final _router = GoRouter(
     refreshListenable: _session,
     redirect: (_, state) => sessionRedirect(_session.state, state.uri),
+    errorBuilder: (context, _) => NotFoundScreen(onHome: () => context.go(garagePath)),
     routes: [
       GoRoute(path: garagePath, builder: _buildHome),
       GoRoute(path: loginPath, builder: _buildHome),

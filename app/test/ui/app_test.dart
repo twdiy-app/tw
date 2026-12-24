@@ -43,6 +43,7 @@ void main() {
       expect(await tester.binding.handlePopRoute(), isFalse);
     });
 
+    _testUnknownLocation();
     _testSessionRedirects();
     _testSessionFlows();
     _testSampleGaragePrompt();
@@ -100,6 +101,27 @@ TwApp _emptyApp({AuthService? authService, InMemoryUserRepo? userRepo}) {
 void _setInitialLocation(WidgetTester tester, String location) {
   tester.platformDispatcher.defaultRouteNameTestValue = location;
   addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+}
+
+void _testUnknownLocation() {
+  for (final (user, home, screen) in [
+    (null, '/login', findWelcomeScreen),
+    (samples.sampleUser, '/', findGarageScreen),
+  ]) {
+    testWidgets('an unknown URL offers a way home to $home', (tester) async {
+      _setInitialLocation(tester, '/missing/page');
+      final auth = AuthServiceMock()..restoredUser = Future.value(user);
+      await tester.pumpWidget(_emptyApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Page not found'), findsOneWidget);
+      await tester.tap(find.text('Go home'));
+      await tester.pumpAndSettle();
+
+      expect(screen, findsOneWidget);
+      expect(_location(tester, screen), home);
+    });
+  }
 }
 
 void _testSessionRedirects() {
