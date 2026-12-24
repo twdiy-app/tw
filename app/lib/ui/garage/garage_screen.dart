@@ -1,3 +1,4 @@
+import 'package:app/ui/garage/logout_confirmation_dialog.dart';
 import 'package:app/ui/delete_and_refresh.dart';
 import 'package:app/ui/open_and_refresh_on_change.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,6 +68,14 @@ class _GarageScreenState extends State<GarageScreen> {
     if (mounted && refresh) await _model.load();
   }
 
+  Future<void> _confirmLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => const LogoutConfirmationDialog(),
+    );
+    if (confirmed == true && mounted) await widget.onLogout();
+  }
+
   @override
   void dispose() {
     _model.dispose();
@@ -95,7 +104,7 @@ class _GarageScreenState extends State<GarageScreen> {
           ),
           IconButton(
             key: GarageScreen.logoutButtonKey,
-            onPressed: widget.onLogout,
+            onPressed: _confirmLogout,
             icon: Icon(Icons.logout),
             tooltip: 'Logout',
           ),

@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
 import 'package:shared/time.dart';
+import 'package:app/ui/garage/logout_confirmation_dialog.dart';
+import 'package:app/ui/garage/sample_garage_dialog.dart';
 import 'package:app/ui/garage/garage_screen.dart';
 import 'package:app/ui/garage/vehicle_card.dart';
 import 'package:app/ui/schedules/schedule_screen.dart';
@@ -47,8 +49,9 @@ class TestRobot(final WidgetTester tester) {
     }
   }
 
-  Future<void> tapAlertDialogButton(String text) async {
-    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(text)));
+  Future<void> tapAlertDialogButton(Key key, {PumpMode pump = .settle}) async {
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byKey(key)));
+    await pumpAfterAction(pump);
   }
 
   Future<void> _enterText(Finder field, String value) async {
@@ -108,6 +111,18 @@ class GarageRobot(super.tester) extends TestRobot {
     await pumpAfterAction(pump);
   }
 
+  Future<void> logout() async {
+    await tapLogoutButton(pump: .settle);
+    await tapAlertDialogButton(LogoutConfirmationDialog.logoutButtonKey);
+  }
+
+  Future<void> cancelLogout() => tapAlertDialogButton(LogoutConfirmationDialog.cancelButtonKey);
+
+  Future<void> declineSampleVehicle() => tapAlertDialogButton(SampleGarageDialog.declineButtonKey);
+
+  Future<void> addSampleVehicle({PumpMode pump = .settle}) =>
+      tapAlertDialogButton(SampleGarageDialog.addButtonKey, pump: pump);
+
   final findNewVehicleButton = find.byKey(GarageScreen.addButtonKey);
 
   Future<void> tapNewVehicle({PumpMode pump = .settle}) async {
@@ -145,6 +160,12 @@ class GarageRobot(super.tester) extends TestRobot {
   Future<void> tapVehicleMenuServices(String id) => _tapVehicleMenuAction(id, .services);
 
   Future<void> tapVehicleMenuDelete(String id) => _tapVehicleMenuAction(id, .delete);
+
+  Future<void> confirmVehicleDeletion({PumpMode pump = .settle}) =>
+      tapAlertDialogButton(DeleteConfirmationDialog.deleteButtonKey, pump: pump);
+
+  Future<void> cancelVehicleDeletion() =>
+      tapAlertDialogButton(DeleteConfirmationDialog.cancelButtonKey);
 
   Future<void> _tapVehicleMenuAction(String id, VehicleAction action) async {
     await tapVehicleMenu(id);
@@ -223,6 +244,12 @@ class ScheduleRobot(super.tester) extends TestRobot {
   Future<void> tapScheduleMenuEdit(String id) => _tapScheduleMenuAction(id, .edit);
 
   Future<void> tapScheduleMenuDelete(String id) => _tapScheduleMenuAction(id, .delete);
+
+  Future<void> confirmScheduleDeletion({PumpMode pump = .settle}) =>
+      tapAlertDialogButton(DeleteConfirmationDialog.deleteButtonKey, pump: pump);
+
+  Future<void> cancelScheduleDeletion() =>
+      tapAlertDialogButton(DeleteConfirmationDialog.cancelButtonKey);
 
   Future<void> _tapScheduleMenuAction(String id, ScheduleAction action) async {
     await tapScheduleMenu(id);
@@ -322,15 +349,11 @@ class ServiceRobot(super.tester) extends TestRobot {
 
   Future<void> tapServiceMenuDelete(String id) => _tapServiceMenuAction(id, .delete);
 
-  Future<void> confirmServiceDeletion({PumpMode pump = .frame}) async {
-    await tester.tap(find.byKey(DeleteConfirmationDialog.deleteButtonKey));
-    await pumpAfterAction(pump);
-  }
+  Future<void> confirmServiceDeletion({PumpMode pump = .settle}) =>
+      tapAlertDialogButton(DeleteConfirmationDialog.deleteButtonKey, pump: pump);
 
-  Future<void> cancelServiceDeletion() async {
-    await tester.tap(find.byKey(DeleteConfirmationDialog.cancelButtonKey));
-    await tester.pumpAndSettle();
-  }
+  Future<void> cancelServiceDeletion() =>
+      tapAlertDialogButton(DeleteConfirmationDialog.cancelButtonKey);
 
   Future<void> dismissServiceDeletion() async {
     await tester.binding.handlePopRoute();
@@ -386,15 +409,11 @@ class OperationRobot(super.tester) extends TestRobot {
     await tester.pumpAndSettle();
   }
 
-  Future<void> confirmOperationDeletion({PumpMode pump = .settle}) async {
-    await tester.tap(find.byKey(DeleteConfirmationDialog.deleteButtonKey));
-    await pumpAfterAction(pump);
-  }
+  Future<void> confirmOperationDeletion({PumpMode pump = .settle}) =>
+      tapAlertDialogButton(DeleteConfirmationDialog.deleteButtonKey, pump: pump);
 
-  Future<void> cancelOperationDeletion() async {
-    await tester.tap(find.byKey(DeleteConfirmationDialog.cancelButtonKey));
-    await tester.pumpAndSettle();
-  }
+  Future<void> cancelOperationDeletion() =>
+      tapAlertDialogButton(DeleteConfirmationDialog.cancelButtonKey);
 
   Future<void> dismissOperationDeletion() async {
     await tester.binding.handlePopRoute();

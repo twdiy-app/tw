@@ -4,6 +4,9 @@ import 'package:app/ui/form/form_submission_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const SampleGarageDialog({super.key, required final String userId}) extends StatefulWidget {
+  static const declineButtonKey = ValueKey('sample-garage-decline');
+  static const addButtonKey = ValueKey('sample-garage-add');
+
   static Future<bool> show(BuildContext context, String userId) async =>
       await showDialog<bool>(
         context: context,
@@ -116,8 +119,13 @@ class const _Prompt({
         ],
       ),
       actions: [
-        TextButton(onPressed: isSubmitting ? null : onDecline, child: const Text('Not now')),
+        TextButton(
+          key: SampleGarageDialog.declineButtonKey,
+          onPressed: isSubmitting ? null : onDecline,
+          child: const Text('Not now'),
+        ),
         FilledButton(
+          key: SampleGarageDialog.addButtonKey,
           onPressed: isSubmitting ? null : onApprove,
           child: const Text('Add sample vehicle'),
         ),

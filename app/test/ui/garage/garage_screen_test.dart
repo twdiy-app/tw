@@ -585,8 +585,7 @@ void main() {
         final vehicle = harness.repo.vehicles.values.first;
         await harness.pumpLoadedScreen(tester);
         await garage.tapVehicleMenuDelete(vehicle.id);
-        await garage.tapAlertDialogButton('Cancel');
-        await tester.pumpAndSettle();
+        await garage.cancelVehicleDeletion();
 
         expect(harness.repo.vehicles.containsKey(vehicle.id), isTrue);
         expect(garage.findVehicleCard(vehicle.id), findsOneWidget);
@@ -604,8 +603,7 @@ void main() {
         expect(garage.findVehicleCard(vehicle.id), findsOneWidget);
 
         await garage.tapVehicleMenuDelete(vehicle.id);
-        await garage.tapAlertDialogButton('Delete');
-        await tester.pumpAndSettle();
+        await garage.confirmVehicleDeletion();
 
         expect(harness.repo.vehicles.containsKey(vehicle.id), isFalse);
         expect(garage.findVehicleCard(vehicle.id), findsNothing);
@@ -622,7 +620,7 @@ void main() {
         await harness.pumpScreen(tester);
         await tester.pumpAndSettle();
         await garage.tapVehicleMenuDelete(vehicle.id);
-        await garage.tapAlertDialogButton('Delete');
+        await garage.confirmVehicleDeletion(pump: .none);
         completer.completeError(Exception('Network error'));
         await tester.pump();
 

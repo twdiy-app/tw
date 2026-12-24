@@ -2,6 +2,8 @@ import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../robots.dart';
+
 void main() {
   testWidgets('Delete confirms the action', (tester) async {
     bool? confirmed;
@@ -26,8 +28,7 @@ void main() {
 
     await tester.tap(find.text('Open dialog'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
-    await tester.pumpAndSettle();
+    await TestRobot(tester).tapAlertDialogButton(DeleteConfirmationDialog.deleteButtonKey);
 
     expect(confirmed, isTrue);
   });

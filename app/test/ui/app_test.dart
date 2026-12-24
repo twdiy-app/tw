@@ -88,6 +88,18 @@ void _testSessionFlows() {
     expect(_samplePrompt, findsNothing);
   });
 
+  testWidgets('cancelling logout keeps the user in the garage', (tester) async {
+    await _loginToEmptyGarage(tester);
+    final garage = GarageRobot(tester);
+    await garage.declineSampleVehicle();
+
+    await garage.tapLogoutButton(pump: .settle);
+    await garage.cancelLogout();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(findGarageScreen, findsOneWidget);
+  });
+
   testWidgets('Login opens Garage, Logout returns to Welcome', (WidgetTester tester) async {
     final welcome = WelcomeRobot(tester);
     final garage = GarageRobot(tester);
@@ -117,8 +129,8 @@ void _testSessionFlows() {
     expect(findGarageScreen, findsOneWidget);
     expect(garage.userNameText.data, equals('User Name'));
 
-    await _choose(tester, 'Not now');
-    await garage.tapLogoutButton(pump: .settle);
+    await garage.declineSampleVehicle();
+    await garage.logout();
 
     expect(findWelcomeScreen, findsOneWidget);
     expect(findGarageScreen, findsNothing);
@@ -133,12 +145,6 @@ Future<TwApp> _loginToEmptyGarage(WidgetTester tester) async {
   return app;
 }
 
-Future<void> _choose(WidgetTester tester, String action, {PumpMode pump = .settle}) async {
-  final garage = GarageRobot(tester);
-  await garage.tapAlertDialogButton(action);
-  await garage.pumpAfterAction(pump);
-}
-
 void _testSampleGaragePrompt() {
   testWidgets('declining leaves the garage empty and offers the sample on the next login', (
     tester,
@@ -148,32 +154,34 @@ void _testSampleGaragePrompt() {
     expect(await app.vehicleRepo.list(), isEmpty);
 
     final garage = GarageRobot(tester);
-    await _choose(tester, 'Not now');
+    await garage.declineSampleVehicle();
     expect(_samplePrompt, findsNothing);
     expect(await app.vehicleRepo.list(), isEmpty);
 
-    await garage.tapLogoutButton(pump: .settle);
+    await garage.logout();
     await WelcomeRobot(tester).tapLoginButton(pump: .settle);
     expect(_samplePrompt, findsOneWidget);
   });
 
-  for (final action in ['Not now', 'Add sample vehicle']) {
-    testWidgets('saves the opt-out with "$action" and only creates on approval', (tester) async {
+  for (final approve in [false, true]) {
+    final action = approve ? 'approving' : 'declining';
+    testWidgets('saves the opt-out when $action the sample vehicle', (tester) async {
       final app = await _loginToEmptyGarage(tester);
       final garage = GarageRobot(tester);
       await tester.tap(find.text("Don't show again"));
       await tester.pump();
-      await _choose(tester, action);
-
-      if (action == 'Add sample vehicle') {
+      if (approve) {
+        await garage.addSampleVehicle();
         final vehicle = (await app.vehicleRepo.list()).single;
         expect(garage.findVehicleCard(vehicle.id), findsOneWidget);
         await garage.tapVehicleMenuDelete(vehicle.id);
-        await _choose(tester, 'Delete');
+        await garage.confirmVehicleDeletion();
+      } else {
+        await garage.declineSampleVehicle();
       }
       expect(await app.vehicleRepo.list(), isEmpty);
       expect(_samplePrompt, findsNothing);
-      await garage.tapLogoutButton(pump: .settle);
+      await garage.logout();
       await WelcomeRobot(tester).tapLoginButton(pump: .settle);
       expect(findGarageScreen, findsOneWidget);
       expect(_samplePrompt, findsNothing);
@@ -201,11 +209,11 @@ void _testSampleGarageErrors() {
     final app = await _loginToEmptyGarage(tester);
     final pending = (app.vehicleRepo as InMemoryVehicleRepo).pauseNextCreate();
     final garage = GarageRobot(tester);
-    await _choose(tester, 'Add sample vehicle', pump: .frame);
+    await garage.addSampleVehicle(pump: .frame);
     pending.completeError(Exception('Offline'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Could not add'), findsOneWidget);
-    await _choose(tester, 'Add sample vehicle');
+    await garage.addSampleVehicle();
     final vehicle = (await app.vehicleRepo.list()).single;
     expect(garage.findVehicleCard(vehicle.id), findsOneWidget);
   });
@@ -214,7 +222,7 @@ void _testSampleGarageErrors() {
     final app = await _loginToEmptyGarage(tester);
     final pending = (app.scheduleRepo as InMemoryScheduleRepo).pauseNextCreate();
     final garage = GarageRobot(tester);
-    await _choose(tester, 'Add sample vehicle', pump: .frame);
+    await garage.addSampleVehicle(pump: .frame);
     pending.completeError(Exception('Offline'));
     await tester.pumpAndSettle();
 
@@ -234,7 +242,7 @@ void _testSampleGarageErrors() {
       manufactureDate: vehicle.manufactureDate,
     );
     final garage = GarageRobot(tester);
-    await _choose(tester, 'Add sample vehicle');
+    await garage.addSampleVehicle();
     expect(garage.findVehicleCard(vehicle.id), findsOneWidget);
     expect(_samplePrompt, findsNothing);
   });

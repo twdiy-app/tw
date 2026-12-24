@@ -253,8 +253,7 @@ void main() {
       expect(dialog, findsOneWidget);
       expect(harness.repo.schedules, hasLength(2));
 
-      await tester.tap(find.byKey(DeleteConfirmationDialog.cancelButtonKey));
-      await tester.pumpAndSettle();
+      await schedules.cancelScheduleDeletion();
 
       expect(dialog, findsNothing);
       expectSchedulesVisible([samples.oilChange, inspection]);
@@ -296,8 +295,7 @@ void main() {
       final pending = harness.repo.pauseNextDelete();
       await harness.pumpLoadedScreen(tester);
       await schedules.tapScheduleMenuDelete(inspection.id);
-      await tester.tap(find.byKey(DeleteConfirmationDialog.deleteButtonKey));
-      await tester.pump();
+      await schedules.confirmScheduleDeletion(pump: .frame);
 
       expect(harness.repo.schedules, hasLength(3));
       expect(harness.repo.listCalls, equals(1));
@@ -317,10 +315,10 @@ void main() {
     testWidgets('confirmed deletion removes the schedule and refreshes the list', (tester) async {
       final harness = Harness(vehicle: samples.santaFe, initialSchedules: [samples.oilChange]);
       await harness.pumpLoadedScreen(tester);
-      await ScheduleRobot(tester).tapScheduleMenuDelete(samples.oilChange.id);
+      final schedules = ScheduleRobot(tester);
+      await schedules.tapScheduleMenuDelete(samples.oilChange.id);
 
-      await tester.tap(find.byKey(DeleteConfirmationDialog.deleteButtonKey));
-      await tester.pumpAndSettle();
+      await schedules.confirmScheduleDeletion();
 
       expect(find.byKey(DeleteConfirmationDialog.confirmationKey), findsNothing);
       expect(findScheduleScreen, findsOneWidget);
@@ -342,8 +340,7 @@ void main() {
         final pending = harness.repo.pauseNextDelete();
         await harness.pumpLoadedScreen(tester);
         await schedules.tapScheduleMenuDelete(samples.oilChange.id);
-        await tester.tap(find.byKey(DeleteConfirmationDialog.deleteButtonKey));
-        await tester.pump();
+        await schedules.confirmScheduleDeletion(pump: .frame);
         expect(harness.repo.listCalls, equals(1));
 
         if (scenario.deleted) {

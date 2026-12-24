@@ -438,7 +438,7 @@ void main() {
         await services.tapServiceMenuDelete(inspection.id);
 
         expect(find.text('Delete this service? This cannot be undone.'), findsOneWidget);
-        await services.confirmServiceDeletion();
+        await services.confirmServiceDeletion(pump: .frame);
 
         expect(harness.repo.deleteCalls, equals(1));
         expect(harness.repo.services, hasLength(3));
@@ -476,7 +476,7 @@ void main() {
         await harness.pumpLoadedScreen(tester);
         await services.tapServiceMenuDelete(service.id);
 
-        await services.confirmServiceDeletion(pump: .settle);
+        await services.confirmServiceDeletion();
 
         expect(services.findDeleteConfirmation, findsNothing);
         expect(findServiceScreen, findsOneWidget);
@@ -497,7 +497,7 @@ void main() {
           final pending = harness.repo.pauseNextDelete();
           await harness.pumpLoadedScreen(tester);
           await services.tapServiceMenuDelete(service.id);
-          await services.confirmServiceDeletion();
+          await services.confirmServiceDeletion(pump: .frame);
           expect(harness.repo.listCalls, equals(1));
 
           if (deleted) {
@@ -530,7 +530,7 @@ void main() {
           final pending = harness.repo.pauseNextDelete();
           await harness.pumpLoadedScreen(tester);
           await services.tapServiceMenuDelete(service.id);
-          await services.confirmServiceDeletion();
+          await services.confirmServiceDeletion(pump: .frame);
 
           await tester.pumpWidget(const SizedBox());
           if (fails) {
