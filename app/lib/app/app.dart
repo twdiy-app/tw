@@ -29,10 +29,24 @@ class const TwApp({
 }
 
 class _TwAppState() extends State<TwApp> {
+  static const _garagePath = '/';
+  static const _loginPath = '/login';
+
   late final _session = SessionController(widget.authService)..restore();
   late final _router = GoRouter(
-    routes: [GoRoute(path: '/', builder: _buildHome)],
+    refreshListenable: _session,
+    redirect: (_, state) => _redirect(state.uri.path),
+    routes: [
+      GoRoute(path: _garagePath, builder: _buildHome),
+      GoRoute(path: _loginPath, builder: _buildHome),
+    ],
   );
+
+  String? _redirect(String path) => switch ((_session.state, path)) {
+    (SignedOut(), _garagePath) => _loginPath,
+    (SignedIn(), _loginPath) => _garagePath,
+    _ => null,
+  };
 
   @override
   void dispose() {
@@ -57,8 +71,12 @@ class _TwAppState() extends State<TwApp> {
     ),
   );
 
-  Widget _buildHome(BuildContext context, GoRouterState state) =>
-      ListenableBuilder(listenable: _session, builder: (_, _) => _home(_session.state));
+  Widget _buildHome(BuildContext context, GoRouterState state) => ListenableBuilder(
+    listenable: _session,
+    // The outgoing route stays mounted during a redirect. Only build the destination once.
+    builder: (_, _) =>
+        _redirect(state.uri.path) == null ? _home(_session.state) : const SizedBox.shrink(),
+  );
 
   Widget _home(SessionState state) => switch (state) {
     RestoringSession() => const Scaffold(

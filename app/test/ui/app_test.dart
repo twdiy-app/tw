@@ -69,6 +69,9 @@ void main() {
   });
 }
 
+String _location(WidgetTester tester, Finder screen) =>
+    Router.of(tester.element(screen)).routeInformationProvider!.value.uri.path;
+
 Future<void> _openLocation(WidgetTester tester, String location) async {
   final channel = SystemChannels.navigation;
   await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
@@ -94,6 +97,17 @@ TwApp _emptyApp({AuthService? authService, InMemoryUserRepo? userRepo}) {
 }
 
 void _testSessionFlows() {
+  testWidgets('opening /login with an active session redirects to the garage', (tester) async {
+    final auth = AuthServiceMock()..restoredUser = Future.value(samples.sampleUser);
+    await tester.pumpWidget(_emptyApp(authService: auth));
+    await tester.pumpAndSettle();
+
+    await _openLocation(tester, '/login');
+
+    expect(findGarageScreen, findsOneWidget);
+    expect(_location(tester, findGarageScreen), '/');
+  });
+
   testWidgets('opens the garage when startup restores a user', (tester) async {
     final restoredUser = Completer<User?>();
     await tester.pumpWidget(
@@ -136,6 +150,7 @@ void _testSessionFlows() {
     await tester.pumpAndSettle();
     expect(findWelcomeScreen, findsOneWidget);
     expect(findGarageScreen, findsNothing);
+    expect(_location(tester, findWelcomeScreen), '/login');
 
     expect(welcome.loginButton.onPressed, isNotNull);
 
@@ -149,6 +164,7 @@ void _testSessionFlows() {
 
     expect(findWelcomeScreen, findsNothing);
     expect(findGarageScreen, findsOneWidget);
+    expect(_location(tester, findGarageScreen), '/');
     expect(garage.userNameText.data, equals('User Name'));
 
     await garage.declineSampleVehicle();
@@ -156,6 +172,7 @@ void _testSessionFlows() {
 
     expect(findWelcomeScreen, findsOneWidget);
     expect(findGarageScreen, findsNothing);
+    expect(_location(tester, findWelcomeScreen), '/login');
   });
 }
 
