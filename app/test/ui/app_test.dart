@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
@@ -31,6 +32,17 @@ void main() {
       expect(scheme.primary, const Color(0xFFDAEF91));
     });
 
+    testWidgets('reopening / keeps the garage at the root of the navigation stack', (tester) async {
+      final auth = AuthServiceMock()..restoredUser = Future.value(samples.sampleUser);
+      await tester.pumpWidget(_emptyApp(authService: auth));
+      await tester.pumpAndSettle();
+
+      await _openLocation(tester, '/');
+
+      expect(findGarageScreen, findsOneWidget);
+      expect(await tester.binding.handlePopRoute(), isFalse);
+    });
+
     _testSessionFlows();
     _testSampleGaragePrompt();
     _testSampleGarageErrors();
@@ -55,6 +67,16 @@ void main() {
       expect((await app.serviceRepo.list(vehicle.id)).first.operations, isNotEmpty);
     });
   });
+}
+
+Future<void> _openLocation(WidgetTester tester, String location) async {
+  final channel = SystemChannels.navigation;
+  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+    channel.name,
+    channel.codec.encodeMethodCall(MethodCall('pushRouteInformation', {'location': location})),
+    null,
+  );
+  await tester.pumpAndSettle();
 }
 
 TwApp _emptyApp({AuthService? authService, InMemoryUserRepo? userRepo}) {

@@ -12,6 +12,7 @@ import 'package:app/ui/garage/sample_garage_dialog.dart';
 import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/theme/app_theme.dart';
 import 'package:app/ui/welcome/welcome_screen.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const TwApp({
@@ -29,9 +30,13 @@ class const TwApp({
 
 class _TwAppState() extends State<TwApp> {
   late final _session = SessionController(widget.authService)..restore();
+  late final _router = GoRouter(
+    routes: [GoRoute(path: '/', builder: _buildHome)],
+  );
 
   @override
   void dispose() {
+    _router.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -43,14 +48,17 @@ class _TwAppState() extends State<TwApp> {
     scheduleRepo: widget.scheduleRepo,
     serviceRepo: widget.serviceRepo,
     operationRepo: widget.operationRepo,
-    child: MaterialApp(
+    child: MaterialApp.router(
       title: 'TorqueWrench DIY',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.dark,
-      home: ListenableBuilder(listenable: _session, builder: (_, _) => _home(_session.state)),
+      routerConfig: _router,
     ),
   );
+
+  Widget _buildHome(BuildContext context, GoRouterState state) =>
+      ListenableBuilder(listenable: _session, builder: (_, _) => _home(_session.state));
 
   Widget _home(SessionState state) => switch (state) {
     RestoringSession() => const Scaffold(
