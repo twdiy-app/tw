@@ -18,6 +18,6 @@ These instructions apply throughout the repository.
 
 - Use `package:` imports in Dart where possible.
 - Name Dart source files after their main class in `snake_case`. If the main declaration is a function or extension, use its name instead.
-- Optimize for human readability. Keep classes and functions small, preferably under 50 lines each.
-- If a class or function you are changing would exceed 120 lines, stop and propose a refactoring. Wait for the user's decision before proceeding. Exceed the limit only with the user's explicit approval.
+- Optimize for human readability. Keep classes and functions small, preferably under 80 lines each.
+- If a class or function you are changing would exceed 300 lines, stop and propose a refactoring. Wait for the user's decision before proceeding. Exceed the limit only with the user's explicit approval.
 - Refactor aggressively. Keep each piece of domain logic in one place. Refactor supporting logic, including tests and helpers, when the same logic occurs in three or more places.
