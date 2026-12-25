@@ -7,8 +7,8 @@ import 'package:app/ui/garage/logout_confirmation_dialog.dart';
 import 'package:app/ui/garage/vehicle_card.dart';
 import 'package:app/ui/list_state_view.dart';
 import 'package:app/ui/list_view_model.dart';
-import 'package:app/ui/open_and_refresh_on_change.dart';
 import 'package:app/ui/operations/operation_screen.dart';
+import 'package:app/ui/page_visibility_observer.dart';
 import 'package:app/ui/schedules/schedule_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +19,6 @@ class const GarageScreen({
   super.key,
   required final Future<void> Function() onLogout,
   required final String userName,
-  final Listenable? vehicleChanges,
 
   /// Called once if the first successful load is empty. Return true to reload.
   final Future<bool> Function(BuildContext)? onEmptyGarage,
@@ -40,7 +39,7 @@ class const GarageScreen({
   State<GarageScreen> createState() => _GarageScreenState();
 }
 
-class _GarageScreenState extends State<GarageScreen> {
+class _GarageScreenState extends State<GarageScreen> with RefreshOnVisible<GarageScreen> {
   static const _addVehicleButtonHeight = 56.0; // Material 3 extended FAB default.
 
   // Let the last card scroll above Add Vehicle with the same gap above and below the button.
@@ -54,18 +53,11 @@ class _GarageScreenState extends State<GarageScreen> {
     super.initState();
     _repo = AppDependencies.read(context).vehicleRepo;
     _model = ListViewModel<Vehicle>(fetch: _repo.list);
-    widget.vehicleChanges?.addListener(_model.load);
     if (widget.onEmptyGarage != null) _model.addListener(_onFirstLoad);
-    _model.load();
   }
 
   @override
-  void didUpdateWidget(GarageScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.vehicleChanges == widget.vehicleChanges) return;
-    oldWidget.vehicleChanges?.removeListener(_model.load);
-    widget.vehicleChanges?.addListener(_model.load);
-  }
+  void onVisible() => _model.load();
 
   Future<void> _onFirstLoad() async {
     if (_model.isLoading || _model.hasError) return;
@@ -87,7 +79,6 @@ class _GarageScreenState extends State<GarageScreen> {
 
   @override
   void dispose() {
-    widget.vehicleChanges?.removeListener(_model.load);
     _model.dispose();
     super.dispose();
   }
@@ -168,11 +159,9 @@ class const _GarageActions({
     errorSnackBarKey: GarageScreen.deleteErrorSnackBarKey,
   );
 
-  Future<void> _openSchedules(Vehicle vehicle) => openAndRefreshOnChange(
-    context: context,
-    buildScreen: (onChanged) => ScheduleScreen(vehicle: vehicle, onChanged: onChanged),
-    refresh: reload,
-  );
+  Future<void> _openSchedules(Vehicle vehicle) =>
+      Navigator.of(context)
+          .push<void>(MaterialPageRoute(builder: (_) => ScheduleScreen(vehicle: vehicle)));
 
   void _openServices(Vehicle vehicle) =>
       context.goNamed(serviceHistoryRouteName, pathParameters: {'vehicleId': vehicle.id});
@@ -191,6 +180,5 @@ class const _GarageActions({
         ),
       ),
     );
-    if (context.mounted) await reload();
   }
 }

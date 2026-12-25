@@ -6,14 +6,12 @@ Future<void> openAndRefreshOnChange({
   required BuildContext context,
   required Widget Function(VoidCallback) buildScreen,
   required Future<void> Function() refresh,
-  VoidCallback? onChanged,
 }) async {
   var changed = false;
   var returned = false;
 
   void markChanged() {
     changed = true;
-    onChanged?.call();
     if (returned && context.mounted) unawaited(refresh());
   }
 

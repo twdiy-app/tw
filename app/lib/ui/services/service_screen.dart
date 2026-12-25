@@ -15,7 +15,6 @@ import 'package:shared/model.dart';
 class const ServiceScreen({
   super.key,
   required final Vehicle vehicle,
-  final VoidCallback? onChanged,
   final Listenable? serviceChanges,
 }) extends StatefulWidget {
   static const addButtonKey = ValueKey('services-add-button');
@@ -40,26 +39,21 @@ class _ServiceScreenState extends State<ServiceScreen> {
     super.initState();
     _repo = AppDependencies.read(context).serviceRepo;
     _model = ListViewModel<Service>(fetch: () => _repo.list(widget.vehicle.id));
-    widget.serviceChanges?.addListener(_reloadAfterChange);
+    widget.serviceChanges?.addListener(_model.load);
     _model.load();
-  }
-
-  Future<void> _reloadAfterChange() {
-    widget.onChanged?.call();
-    return _model.load();
   }
 
   @override
   void didUpdateWidget(ServiceScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.serviceChanges == widget.serviceChanges) return;
-    oldWidget.serviceChanges?.removeListener(_reloadAfterChange);
-    widget.serviceChanges?.addListener(_reloadAfterChange);
+    oldWidget.serviceChanges?.removeListener(_model.load);
+    widget.serviceChanges?.addListener(_model.load);
   }
 
   @override
   void dispose() {
-    widget.serviceChanges?.removeListener(_reloadAfterChange);
+    widget.serviceChanges?.removeListener(_model.load);
     _model.dispose();
     super.dispose();
   }
@@ -71,8 +65,6 @@ class _ServiceScreenState extends State<ServiceScreen> {
       vehicle: widget.vehicle,
       delete: _repo.delete,
       reload: _model.load,
-      reloadAfterChange: _reloadAfterChange,
-      onChanged: widget.onChanged,
     );
     return Scaffold(
       appBar: AppBar(
@@ -119,8 +111,6 @@ class const _ServiceActions({
   required final Vehicle vehicle,
   required final Future<void> Function(String) delete,
   required final Future<void> Function() reload,
-  required final Future<void> Function() reloadAfterChange,
-  required final VoidCallback? onChanged,
 }) {
   Future<void> handle(ServiceAction action, Service service) => switch (action) {
     .operations => _openOperations(service),
@@ -138,7 +128,6 @@ class const _ServiceActions({
       onOperationsChanged: onOperationsChanged,
     ),
     refresh: reload,
-    onChanged: onChanged,
   );
 
   Future<void> _deleteService(Service service) => confirmDeleteAndRefresh(
@@ -146,7 +135,7 @@ class const _ServiceActions({
     title: 'Delete service?',
     message: 'Delete this service? This cannot be undone.',
     delete: () => delete(service.id),
-    refresh: reloadAfterChange,
+    refresh: reload,
     errorSnackBarKey: ServiceScreen.deleteErrorSnackBarKey,
   );
 }

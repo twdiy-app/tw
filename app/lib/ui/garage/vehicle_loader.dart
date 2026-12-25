@@ -8,7 +8,6 @@ class const VehicleLoader({
   required final String vehicleId,
   required final VehicleRepo repo,
   required final VoidCallback onHome,
-  final VoidCallback? onMissing,
   required final Widget Function(Vehicle vehicle) builder,
 }) extends StatelessWidget {
   static const retryButtonKey = ValueKey('vehicle-load-retry');
@@ -20,7 +19,6 @@ class const VehicleLoader({
     load: () => repo.findById(vehicleId),
     builder: builder,
     onHome: onHome,
-    onMissing: onMissing,
     errorMessage: 'Could not load the vehicle.',
     notFoundMessage: 'Vehicle not found',
     loadingIndicatorKey: const ValueKey('vehicle-loading'),

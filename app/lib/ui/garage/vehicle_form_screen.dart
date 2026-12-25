@@ -8,12 +8,8 @@ import 'package:app/app/create_conflict.dart';
 import 'package:app/ui/form/date_form_field.dart';
 import 'package:shared/time.dart';
 
-class const VehicleFormScreen({
-  super.key,
-  final Now now = DateTime.now,
-  final Vehicle? vehicle,
-  final VoidCallback? onChanged,
-}) extends StatefulWidget {
+class const VehicleFormScreen({super.key, final Now now = DateTime.now, final Vehicle? vehicle})
+    extends StatefulWidget {
   @override
   State<VehicleFormScreen> createState() => _VehicleFormScreenState();
   static const errorSnackBarKey = ValueKey('vehicle-save-error-snackbar');
@@ -130,7 +126,6 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     final form = _formKey.currentState!;
     if (!form.validate()) return;
     form.save();
-    final onChanged = widget.onChanged;
     var hasConflict = false;
     final result = await _submission.submit(() async {
       try {
@@ -140,7 +135,6 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
         rethrow;
       }
     });
-    if (hasConflict || result is SubmissionSuccess) onChanged?.call();
     if (!mounted) return;
     switch (result) {
       case SubmissionSuccess():

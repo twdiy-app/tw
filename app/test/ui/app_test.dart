@@ -53,6 +53,7 @@ void main() {
     _testUnknownLocation();
     _testSessionRedirects();
     _testSessionFlows();
+    _testGarageVisibility();
     _testAddVehicle();
     _testEditVehicle();
     _testMissingVehicle();
@@ -128,24 +129,83 @@ Future<InMemoryVehicleRepo> _openSampleGarage(WidgetTester tester) async {
   return repo;
 }
 
+void _testGarageVisibility() {
+  testWidgets('opens schedules for the selected vehicle and refreshes the garage on return', (
+    WidgetTester tester,
+  ) async {
+    final app = _serviceHistoryApp();
+    final repo = app.vehicleRepo as InMemoryVehicleRepo;
+    final garage = GarageRobot(tester);
+    final vehicle = samples.fourRunner;
+    (app.scheduleRepo as InMemoryScheduleRepo).schedules.addAll({
+      for (final schedule in samples.sampleSchedules) schedule.id: schedule,
+    });
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+
+    await garage.tapVehicleMenuSchedules(vehicle.id);
+
+    expect(findScheduleScreen, findsOneWidget);
+    expect(findGarageScreen, findsNothing);
+    expect(find.text(vehicle.name), findsOneWidget);
+    expect(find.byIcon(Icons.event_repeat), findsOneWidget);
+    expect(find.byType(ListView), findsOneWidget);
+    expect(find.text(samples.tireRotation.name), findsOneWidget);
+    expect(find.text(samples.oilChange.name), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(findScheduleScreen, findsNothing);
+    expect(findGarageScreen, findsOneWidget);
+    for (final sample in samples.sampleVehicles) {
+      expect(garage.findVehicleCard(sample.id), findsOneWidget);
+    }
+    expect(repo.listCalls, 2);
+  });
+
+  testWidgets('returning to the garage through the browser shows changes made elsewhere', (
+    tester,
+  ) async {
+    final repo = await _openSampleGarage(tester);
+    final garage = GarageRobot(tester);
+    await garage.tapVehicleMenuServices(samples.santaFe.id);
+    await repo.delete(samples.fourRunner.id);
+
+    await _openLocation(tester, '/');
+
+    expect(garage.findVehicleCard(samples.santaFe.id), findsOneWidget);
+    expect(garage.findVehicleCard(samples.fourRunner.id), findsNothing);
+    expect(repo.listCalls, 2);
+  });
+
+  testWidgets('dismissing a menu or confirmation leaves the garage alone', (tester) async {
+    final repo = await _openSampleGarage(tester);
+    final garage = GarageRobot(tester);
+    await garage.tapVehicleMenuDelete(samples.santaFe.id);
+    await garage.cancelVehicleDeletion();
+    expect(repo.listCalls, 1);
+  });
+}
+
 void _testAddVehicle() {
   const location = '/vehicles/new';
 
-  testWidgets('Add Vehicle changes the URL and Back preserves the garage', (tester) async {
+  testWidgets('Back from Add Vehicle refreshes the garage without a save', (tester) async {
     final repo = await _openSampleGarage(tester);
 
     await GarageRobot(tester).tapNewVehicle();
     expect(_location(tester, findVehicleFormScreen), location);
     expect(findGarageScreen, findsNothing);
+    await repo.delete(samples.fourRunner.id);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     expect(_location(tester, findGarageScreen), '/');
     expect(findVehicleFormScreen, findsNothing);
-    for (final vehicle in samples.sampleVehicles) {
-      expect(find.text(vehicle.name), findsOneWidget);
-    }
-    expect(repo.listCalls, 1);
+    expect(find.text(samples.santaFe.name), findsOneWidget);
+    expect(find.text(samples.fourRunner.name), findsNothing);
+    expect(repo.listCalls, 2);
   });
 
   testWidgets('the new vehicle link survives login and saving refreshes the garage', (
@@ -170,7 +230,7 @@ void _testAddVehicle() {
     expect(_location(tester, findGarageScreen), '/');
     expect(findVehicleFormScreen, findsNothing);
     expect(find.text('New Car'), findsOneWidget);
-    expect(repo.listCalls, 2);
+    expect(repo.listCalls, 1);
   });
 
   testWidgets('a create conflict on a direct link keeps the draft and refreshes the garage', (
@@ -200,7 +260,7 @@ void _testAddVehicle() {
     );
     pending.completeError(Exception('Response lost'));
     await tester.pumpAndSettle();
-    expect(repo.listCalls, 1);
+    expect(repo.listCalls, 0);
 
     await form.saveForm(pump: .settle);
     expect(_location(tester, findVehicleFormScreen), location);
@@ -212,13 +272,13 @@ void _testAddVehicle() {
     expect(form.name, 'New Car');
     expect(form.saveButton.enabled, isTrue);
     expect(repo.createIds, [id, id]);
-    expect(repo.listCalls, 2);
+    expect(repo.listCalls, 0);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(_location(tester, findGarageScreen), '/');
     expect(GarageRobot(tester).findVehicleCard(id), findsOneWidget);
-    expect(repo.listCalls, 2);
+    expect(repo.listCalls, 1);
   });
 }
 
@@ -597,7 +657,7 @@ void _testServiceHistory() {
   });
 
   for (final service in samples.sampleServices) {
-    testWidgets('opens ${service.vehicleId} services and returns without reloading', (
+    testWidgets('opens ${service.vehicleId} services and refreshes the garage on return', (
       tester,
     ) async {
       final app = _serviceHistoryApp(services: samples.sampleServices);
@@ -630,7 +690,7 @@ void _testServiceHistory() {
       for (final sample in samples.sampleVehicles) {
         expect(garage.findVehicleCard(sample.id), findsOneWidget);
       }
-      expect(repo.listCalls, equals(1));
+      expect(repo.listCalls, equals(2));
     });
   }
 
@@ -696,7 +756,7 @@ void _testCancelNewService() {
   for (final vehicle in samples.sampleVehicles) {
     for (final shortcut in [false, true]) {
       final origin = shortcut ? 'garage' : 'history';
-      testWidgets('Back returns to $origin for ${vehicle.name} without reloading', (tester) async {
+      testWidgets('Back returns to $origin for ${vehicle.name} without saving', (tester) async {
         final app = _serviceHistoryApp(services: samples.sampleServices);
         final repo = app.serviceRepo as InMemoryServiceRepo;
         final garage = GarageRobot(tester);
@@ -735,7 +795,7 @@ void _testCancelNewService() {
         }
         expect(repo.createIds, isEmpty);
         expect(repo.listCalls, shortcut ? 0 : 1);
-        expect((app.vehicleRepo as InMemoryVehicleRepo).listCalls, 1);
+        expect((app.vehicleRepo as InMemoryVehicleRepo).listCalls, shortcut ? 2 : 1);
         expect((app.operationRepo as InMemoryOperationRepo).listCalls, 0);
       });
     }
@@ -1245,7 +1305,7 @@ void _testOperationRepository() {
     await tester.pumpAndSettle();
 
     expect(findGarageScreen, findsOneWidget);
-    expect(vehicleRepo.listCalls, equals(1));
+    expect(vehicleRepo.listCalls, equals(2));
   });
 }
 
