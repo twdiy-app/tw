@@ -14,6 +14,7 @@ import 'package:app/ui/garage/vehicle_form_screen.dart';
 import 'package:app/ui/garage/vehicle_loader.dart';
 import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/not_found_screen.dart';
+import 'package:app/ui/services/service_form_screen.dart';
 import 'package:app/ui/services/service_screen.dart';
 import 'package:app/ui/theme/app_theme.dart';
 import 'package:app/ui/welcome/welcome_screen.dart';
@@ -35,7 +36,8 @@ class const TwApp({
 }
 
 class _TwAppState() extends State<TwApp> {
-  final _vehicleChanges = _VehicleChanges();
+  final _vehicleChanges = _Changes();
+  final _serviceChanges = _Changes();
   late final _session = SessionController(widget.authService)..restore();
   late final _router = GoRouter(
     refreshListenable: _session,
@@ -52,6 +54,7 @@ class _TwAppState() extends State<TwApp> {
             name: serviceHistoryRouteName,
             path: serviceHistoryPath,
             builder: _buildServiceHistory,
+            routes: [GoRoute(name: newServiceRouteName, path: 'new', builder: _buildNewService)],
           ),
         ],
       ),
@@ -60,8 +63,16 @@ class _TwAppState() extends State<TwApp> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    // The garage shortcut pushes the form without opening history underneath it.
+    GoRouter.optionURLReflectsImperativeAPIs = true;
+  }
+
+  @override
   void dispose() {
     _router.dispose();
+    _serviceChanges.dispose();
     _vehicleChanges.dispose();
     _session.dispose();
     super.dispose();
@@ -99,9 +110,25 @@ class _TwAppState() extends State<TwApp> {
     return _vehiclePage(
       context,
       state,
-      (vehicle) => ServiceScreen(vehicle: vehicle, onChanged: onChanged),
+      (vehicle) =>
+          ServiceScreen(vehicle: vehicle, onChanged: onChanged, serviceChanges: _serviceChanges),
     );
   }
+
+  Widget _buildNewService(BuildContext context, GoRouterState state) => _vehiclePage(
+    context,
+    state,
+    (vehicle) {
+      if (state.extra == garagePath) {
+        return ServiceFormScreen(
+          vehicle: vehicle,
+          onViewHistory: () =>
+              context.pushNamed(serviceHistoryRouteName, pathParameters: {'vehicleId': vehicle.id}),
+        );
+      }
+      return ServiceFormScreen(vehicle: vehicle, onChanged: _serviceChanges.changed);
+    },
+  );
 
   Widget _vehiclePage(
     BuildContext context,
@@ -155,7 +182,7 @@ class _TwAppState() extends State<TwApp> {
   }
 }
 
-class _VehicleChanges extends ChangeNotifier {
+class _Changes extends ChangeNotifier {
   final _pending = <Route<dynamic>>{};
 
   VoidCallback onReturn(Route<dynamic> route) => () async {

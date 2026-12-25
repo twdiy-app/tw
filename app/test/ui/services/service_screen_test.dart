@@ -89,108 +89,6 @@ void main() {
       expect(harness.repo.listCalls, equals(2));
     });
 
-    for (final vehicle in samples.sampleVehicles) {
-      testWidgets('New Service opens the form for ${vehicle.name} and Back preserves the list', (
-        tester,
-      ) async {
-        final harness = Harness(vehicle: vehicle, initialServices: samples.sampleServices);
-        final services = ServiceRobot(tester);
-        final form = ServiceFormRobot(tester);
-        await harness.pumpLoadedScreen(tester);
-
-        await services.tapNewService();
-
-        expect(findServiceFormScreen, findsOneWidget);
-        expect(findServiceScreen, findsNothing);
-        expect(find.text(vehicle.name), findsOneWidget);
-        expect(form.mileageUnitLabel, equals(vehicle.mileageUnit.name));
-        expect(form.saveButton.enabled, isTrue);
-
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-
-        expect(findServiceFormScreen, findsNothing);
-        expect(findServiceScreen, findsOneWidget);
-        expectServicesVisible(
-          tester,
-          samples.sampleServices.where((service) => service.vehicleId == vehicle.id).toList(),
-        );
-        expect(harness.repo.listCalls, equals(1));
-      });
-    }
-
-    testWidgets('successful creation refreshes the selected vehicle history', (tester) async {
-      final harness = Harness(vehicle: samples.santaFe, initialServices: samples.sampleServices);
-      final services = ServiceRobot(tester);
-      final form = ServiceFormRobot(tester);
-      await harness.pumpLoadedScreen(tester);
-      await services.tapNewService();
-      await form.enterOdometer('123456');
-      await form.enterDetails('New service');
-
-      await form.saveForm(pump: .settle);
-
-      expect(findServiceFormScreen, findsNothing);
-      expect(findServiceScreen, findsOneWidget);
-      expect(harness.repo.listCalls, equals(2));
-      final created = harness.repo.services.values.singleWhere(
-        (service) => service.details == 'New service',
-      );
-      expect(created.vehicleId, equals(samples.santaFe.id));
-      expect(created.odometer, equals(123456));
-      expectServicesVisible(tester, [samples.santaFeOilService, created]);
-      expect(services.findServiceCard(samples.fourRunnerTireService.id), findsNothing);
-    });
-
-    testWidgets('a create conflict keeps the draft and refreshes the open vehicle history', (
-      tester,
-    ) async {
-      final harness = Harness(
-        vehicle: samples.santaFe,
-        initialServices: [samples.fourRunnerTireService],
-      );
-      final form = ServiceFormRobot(tester);
-      final history = ServiceRobot(tester);
-      await harness.pumpLoadedScreen(tester);
-      await history.tapNewService();
-      await form.enterOdometer('42');
-      await form.enterDetails('Oil change');
-      final pending = harness.repo.pauseNextCreate();
-      await form.saveForm();
-
-      final id = harness.repo.createIds.single;
-      final saved = Service(
-        id,
-        vehicleId: samples.santaFe.id,
-        date: form.selectedDate!,
-        odometer: 42,
-        details: 'Oil change',
-      );
-      harness.repo.services[id] = saved;
-      pending.completeError(Exception('Response lost'));
-      await tester.pumpAndSettle();
-      expect(harness.repo.listCalls, 1);
-
-      await form.saveForm(pump: .settle);
-
-      expect(findServiceFormScreen, findsOneWidget);
-      expect(
-        find.text('This service may already be saved. Check the service history.'),
-        findsOneWidget,
-      );
-      expect(form.odometer, '42');
-      expect(form.details, 'Oil change');
-      expect(form.saveButton.enabled, isTrue);
-      expect(harness.repo.createIds, [id, id]);
-      expect(harness.repo.listCalls, 2);
-
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expectServicesVisible(tester, [saved]);
-      expect(history.findServiceCard(samples.fourRunnerTireService.id), findsNothing);
-      expect(harness.repo.listCalls, 2);
-    });
-
     group('Operations', () {
       for (final service in samples.sampleServices) {
         testWidgets('tapping ${service.id} opens its operations and Back preserves history', (
@@ -255,6 +153,31 @@ void main() {
       }
     });
 
+    for (final fails in [false, true]) {
+      testWidgets('can leave while a request later ${fails ? 'fails' : 'succeeds'}', (
+        tester,
+      ) async {
+        final harness = Harness(vehicle: samples.santaFe);
+        final pending = harness.repo.pauseNextList();
+        await harness.pumpScreen(tester);
+
+        await tester.pumpWidget(const SizedBox());
+        if (fails) {
+          pending.completeError(Exception('Network error'));
+        } else {
+          pending.complete();
+        }
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+  _testServiceChanges();
+}
+
+void _testServiceChanges() {
+  group('ServiceScreen changes', () {
     group('Editing', () {
       final inspection = Service(
         'inspection',
@@ -546,26 +469,6 @@ void main() {
         });
       }
     });
-
-    for (final fails in [false, true]) {
-      testWidgets('can leave while a request later ${fails ? 'fails' : 'succeeds'}', (
-        tester,
-      ) async {
-        final harness = Harness(vehicle: samples.santaFe);
-        final pending = harness.repo.pauseNextList();
-        await harness.pumpScreen(tester);
-
-        await tester.pumpWidget(const SizedBox());
-        if (fails) {
-          pending.completeError(Exception('Network error'));
-        } else {
-          pending.complete();
-        }
-        await tester.pump();
-
-        expect(tester.takeException(), isNull);
-      });
-    }
   });
 }
 
