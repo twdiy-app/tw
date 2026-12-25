@@ -7,7 +7,6 @@ import 'package:app/data/backend_schedule_repo.dart';
 import 'package:app/data/backend_service_repo.dart';
 import 'package:app/data/backend_user_repo.dart';
 import 'package:app/data/backend_vehicle_repo.dart';
-import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_interop_http/http_interop_http.dart';
 import 'package:json_api/routing.dart';
@@ -16,7 +15,6 @@ import 'package:shared/api.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  usePathUrlStrategy();
   const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'https://api.twdiy.app/api/v0');
   final baseUri = Uri.parse(apiUrl);
   final twApiClient = TwApiClient(StandardUriDesign(baseUri), http.Client().sendInterop);

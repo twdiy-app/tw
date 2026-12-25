@@ -1,21 +1,18 @@
-import 'package:app/app/app_dependencies.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:app/app/auth_service.dart';
-import 'package:app/app/operation_repo.dart';
-import 'package:app/app/schedule_repo.dart';
-import 'package:app/app/service_repo.dart';
-import 'package:app/app/session_controller.dart';
-import 'package:app/app/session_redirect.dart';
 import 'package:app/app/user_repo.dart';
 import 'package:app/app/vehicle_repo.dart';
+import 'package:app/app/schedule_repo.dart';
+import 'package:app/app/service_repo.dart';
+import 'package:app/app/app_dependencies.dart';
+import 'package:app/app/operation_repo.dart';
+import 'package:shared/model.dart';
 import 'package:app/ui/error_retry_view.dart';
 import 'package:app/ui/garage/garage_screen.dart';
 import 'package:app/ui/garage/sample_garage_dialog.dart';
 import 'package:app/ui/loading_view.dart';
-import 'package:app/ui/not_found_screen.dart';
 import 'package:app/ui/theme/app_theme.dart';
 import 'package:app/ui/welcome/welcome_screen.dart';
-import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 class const TwApp({
   super.key,
@@ -31,22 +28,13 @@ class const TwApp({
 }
 
 class _TwAppState() extends State<TwApp> {
-  late final _session = SessionController(widget.authService)..restore();
-  late final _router = GoRouter(
-    refreshListenable: _session,
-    redirect: (_, state) => sessionRedirect(_session.state, state.uri),
-    errorBuilder: (context, _) => NotFoundScreen(onHome: () => context.go(garagePath)),
-    routes: [
-      GoRoute(path: garagePath, builder: _buildHome),
-      GoRoute(path: loginPath, builder: _buildHome),
-    ],
-  );
+  Future<User?>? _restoration;
+  User? _user;
 
   @override
-  void dispose() {
-    _router.dispose();
-    _session.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _restoration = widget.authService.restoreSession();
   }
 
   @override
@@ -56,42 +44,55 @@ class _TwAppState() extends State<TwApp> {
     scheduleRepo: widget.scheduleRepo,
     serviceRepo: widget.serviceRepo,
     operationRepo: widget.operationRepo,
-    child: MaterialApp.router(
+    child: MaterialApp(
       title: 'TorqueWrench DIY',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.dark,
-      routerConfig: _router,
+      home: FutureBuilder<User?>(future: _restoration, builder: (_, snapshot) => _home(snapshot)),
     ),
   );
 
-  Widget _buildHome(BuildContext context, GoRouterState state) => ListenableBuilder(
-    listenable: _session,
-    // The outgoing route stays mounted during a redirect. Only build the destination once.
-    builder: (_, _) => sessionRedirect(_session.state, state.uri) == null
-        ? _home(_session.state)
-        : const SizedBox.shrink(),
-  );
-
-  Widget _home(SessionState state) => switch (state) {
-    RestoringSession() => const Scaffold(
-      body: LoadingView(indicatorKey: ValueKey('session-loading')),
-    ),
-    SessionRestoreFailed() => Scaffold(
-      body: ErrorRetryView(
-        message: 'Could not restore your session.',
-        errorTextKey: const ValueKey('session-restore-error'),
-        retryButtonKey: const ValueKey('session-restore-retry'),
-        onRetry: _session.restore,
-      ),
-    ),
-    SignedOut() => WelcomeScreen(onLogin: _session.login),
-    SignedIn(:final user, :final fromLogin) => GarageScreen(
-      onLogout: _session.logout,
+  Widget _home(AsyncSnapshot<User?> snapshot) {
+    if (snapshot.connectionState == .waiting) {
+      return const Scaffold(body: LoadingView(indicatorKey: ValueKey('session-loading')));
+    }
+    if (snapshot.hasError) {
+      return Scaffold(
+        body: ErrorRetryView(
+          message: 'Could not restore your session.',
+          errorTextKey: const ValueKey('session-restore-error'),
+          retryButtonKey: const ValueKey('session-restore-retry'),
+          onRetry: () => setState(() => _restoration = widget.authService.restoreSession()),
+        ),
+      );
+    }
+    final fromLogin = _restoration == null;
+    final user = fromLogin ? _user : snapshot.data;
+    if (user == null) return WelcomeScreen(onLogin: login);
+    return GarageScreen(
+      onLogout: logout,
       userName: user.name,
       onEmptyGarage: fromLogin && !user.sampleGaragePromptDisabled
           ? (context) => SampleGarageDialog.show(context, user.id)
           : null,
-    ),
-  };
+    );
+  }
+
+  Future<void> login() async {
+    final user = await widget.authService.login();
+    if (!mounted) return;
+    setState(() {
+      _restoration = null;
+      _user = user;
+    });
+  }
+
+  Future<void> logout() async {
+    setState(() {
+      _restoration = null;
+      _user = null;
+    });
+    await widget.authService.logout();
+  }
 }
