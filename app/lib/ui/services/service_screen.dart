@@ -5,18 +5,14 @@ import 'package:app/app/vehicle_service.dart';
 import 'package:app/ui/delete_and_refresh.dart';
 import 'package:app/ui/list_state_view.dart';
 import 'package:app/ui/list_view_model.dart';
-import 'package:app/ui/open_and_refresh_on_change.dart';
 import 'package:app/ui/operations/operation_screen.dart';
+import 'package:app/ui/page_visibility_observer.dart';
 import 'package:app/ui/services/service_card.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
 
-class const ServiceScreen({
-  super.key,
-  required final Vehicle vehicle,
-  final Listenable? serviceChanges,
-}) extends StatefulWidget {
+class const ServiceScreen({super.key, required final Vehicle vehicle}) extends StatefulWidget {
   static const addButtonKey = ValueKey('services-add-button');
   static const loadingIndicatorKey = ValueKey('services-loading-indicator');
   static const errorTextKey = ValueKey('services-error-text');
@@ -30,7 +26,7 @@ class const ServiceScreen({
   State<ServiceScreen> createState() => _ServiceScreenState();
 }
 
-class _ServiceScreenState extends State<ServiceScreen> {
+class _ServiceScreenState extends State<ServiceScreen> with RefreshOnVisible<ServiceScreen> {
   late final ServiceRepo _repo;
   late final ListViewModel<Service> _model;
 
@@ -39,21 +35,13 @@ class _ServiceScreenState extends State<ServiceScreen> {
     super.initState();
     _repo = AppDependencies.read(context).serviceRepo;
     _model = ListViewModel<Service>(fetch: () => _repo.list(widget.vehicle.id));
-    widget.serviceChanges?.addListener(_model.load);
-    _model.load();
   }
 
   @override
-  void didUpdateWidget(ServiceScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.serviceChanges == widget.serviceChanges) return;
-    oldWidget.serviceChanges?.removeListener(_model.load);
-    widget.serviceChanges?.addListener(_model.load);
-  }
+  void onVisible() => _model.load();
 
   @override
   void dispose() {
-    widget.serviceChanges?.removeListener(_model.load);
     _model.dispose();
     super.dispose();
   }
@@ -121,13 +109,12 @@ class const _ServiceActions({
     .delete => _deleteService(service),
   };
 
-  Future<void> _openOperations(Service service) => openAndRefreshOnChange(
-    context: context,
-    buildScreen: (onOperationsChanged) => OperationScreen(
-      vehicleService: VehicleService(vehicle: vehicle, service: service),
-      onOperationsChanged: onOperationsChanged,
+  Future<void> _openOperations(Service service) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => OperationScreen(
+        vehicleService: VehicleService(vehicle: vehicle, service: service),
+      ),
     ),
-    refresh: reload,
   );
 
   Future<void> _deleteService(Service service) => confirmDeleteAndRefresh(

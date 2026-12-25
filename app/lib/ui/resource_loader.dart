@@ -9,7 +9,6 @@ class const ResourceLoader<T extends Object>({
   required final Future<T?> Function() load,
   required final Widget Function(T) builder,
   required final VoidCallback onHome,
-  final VoidCallback? onMissing,
   required final String errorMessage,
   required final String notFoundMessage,
   required final Key loadingIndicatorKey,
@@ -23,7 +22,6 @@ class const ResourceLoader<T extends Object>({
 
 class _ResourceLoaderState<T extends Object> extends State<ResourceLoader<T>> {
   late Future<T?> _result;
-  int _loadId = 0;
 
   @override
   void initState() {
@@ -32,11 +30,7 @@ class _ResourceLoaderState<T extends Object> extends State<ResourceLoader<T>> {
   }
 
   void _load() {
-    final loadId = ++_loadId;
-    _result = widget.load().then((item) {
-      if (item == null && mounted && loadId == _loadId) widget.onMissing?.call();
-      return item;
-    });
+    _result = widget.load();
   }
 
   @override

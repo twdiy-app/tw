@@ -39,7 +39,6 @@ class const TwApp({
 
 class _TwAppState() extends State<TwApp> {
   final _pageVisibility = PageVisibilityObserver();
-  final _serviceChanges = _Changes();
   late final _session = SessionController(widget.authService)..restore();
   late final _router = GoRouter(
     observers: [_pageVisibility],
@@ -83,7 +82,6 @@ class _TwAppState() extends State<TwApp> {
   void dispose() {
     _router.dispose();
     _pageVisibility.dispose();
-    _serviceChanges.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -112,11 +110,8 @@ class _TwAppState() extends State<TwApp> {
   Widget _buildEditVehicle(BuildContext context, GoRouterState state) =>
       _vehiclePage(context, state, (vehicle) => VehicleFormScreen(vehicle: vehicle));
 
-  Widget _buildServiceHistory(BuildContext context, GoRouterState state) => _vehiclePage(
-    context,
-    state,
-    (vehicle) => ServiceScreen(vehicle: vehicle, serviceChanges: _serviceChanges),
-  );
+  Widget _buildServiceHistory(BuildContext context, GoRouterState state) =>
+      _vehiclePage(context, state, (vehicle) => ServiceScreen(vehicle: vehicle));
 
   Widget _buildNewService(BuildContext context, GoRouterState state) => _vehiclePage(
     context,
@@ -129,7 +124,7 @@ class _TwAppState() extends State<TwApp> {
               context.pushNamed(serviceHistoryRouteName, pathParameters: {'vehicleId': vehicle.id}),
         );
       }
-      return ServiceFormScreen(vehicle: vehicle, onChanged: _serviceChanges.changed);
+      return ServiceFormScreen(vehicle: vehicle);
     },
   );
 
@@ -141,9 +136,7 @@ class _TwAppState() extends State<TwApp> {
       serviceId: state.pathParameters['serviceId']!,
       repo: widget.serviceRepo,
       onHome: () => context.go(garagePath),
-      onMissing: _serviceChanges.changed,
-      builder: (service) =>
-          ServiceFormScreen(vehicle: vehicle, service: service, onChanged: _serviceChanges.changed),
+      builder: (service) => ServiceFormScreen(vehicle: vehicle, service: service),
     ),
   );
 
@@ -194,11 +187,5 @@ class _TwAppState() extends State<TwApp> {
           ? (context) => SampleGarageDialog.show(context, user.id)
           : null,
     );
-  }
-}
-
-class _Changes extends ChangeNotifier {
-  void changed() {
-    if (hasListeners) notifyListeners();
   }
 }

@@ -5,17 +5,13 @@ import 'package:app/ui/delete_and_refresh.dart';
 import 'package:app/ui/list_state_view.dart';
 import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/operations/operation_card.dart';
-import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/ui/operations/operation_form_screen.dart';
 import 'package:app/ui/operations/service_info_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
 
-class const OperationScreen({
-  super.key,
-  required final VehicleService vehicleService,
-  final VoidCallback? onOperationsChanged,
-}) extends StatefulWidget {
+class const OperationScreen({super.key, required final VehicleService vehicleService})
+    extends StatefulWidget {
   static const vehicleNameTextKey = ValueKey('operations-vehicle-name');
   static const loadingIndicatorKey = ValueKey('operations-loading-indicator');
   static const errorTextKey = ValueKey('operations-error-text');
@@ -110,45 +106,22 @@ class _OperationScreenState extends State<OperationScreen> {
     },
   );
 
-  Future<void> _deleteOperation(Operation operation) async {
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (_) => DeleteConfirmationDialog(
-            key: DeleteConfirmationDialog.confirmationKey,
-            title: 'Delete operation?',
-            message: 'Delete "${operation.name}"? This cannot be undone.',
-          ),
-        ) ??
-        false;
-    if (!confirmed || !mounted) return;
-    final onOperationsChanged = widget.onOperationsChanged;
-    await deleteAndRefresh(
-      context: context,
-      delete: () async {
-        try {
-          await _repo.delete(operation.id);
-        } finally {
-          onOperationsChanged?.call();
-        }
-      },
-      refresh: _model.load,
-      errorSnackBarKey: OperationScreen.deleteErrorSnackBarKey,
-    );
-  }
+  Future<void> _deleteOperation(Operation operation) => confirmDeleteAndRefresh(
+    context: context,
+    title: 'Delete operation?',
+    message: 'Delete "${operation.name}"? This cannot be undone.',
+    delete: () => _repo.delete(operation.id),
+    refresh: _model.load,
+    errorSnackBarKey: OperationScreen.deleteErrorSnackBarKey,
+  );
 
   Future<void> _openOperationForm({Operation? operation}) async {
-    final onOperationsChanged = widget.onOperationsChanged;
     final refresh = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => OperationFormScreen(
           vehicleService: widget.vehicleService,
           operation: operation,
-          onSaved: onOperationsChanged,
-          onCreateConflict: () {
-            _model.load();
-            onOperationsChanged?.call();
-          },
+          onCreateConflict: _model.load,
         ),
       ),
     );

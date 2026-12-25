@@ -9,7 +9,6 @@ class const ServiceLoader({
   required final String serviceId,
   required final ServiceRepo repo,
   required final VoidCallback onHome,
-  final VoidCallback? onMissing,
   required final Widget Function(Service service) builder,
 }) extends StatelessWidget {
   static const retryButtonKey = ValueKey('service-load-retry');
@@ -21,7 +20,6 @@ class const ServiceLoader({
     load: () => repo.findById(serviceId, vehicleId: vehicleId),
     builder: builder,
     onHome: onHome,
-    onMissing: onMissing,
     errorMessage: 'Could not load the service.',
     notFoundMessage: 'Service not found',
     loadingIndicatorKey: const ValueKey('service-loading'),

@@ -704,16 +704,20 @@ void _testNewService() {
 
   testWidgets('a direct link survives login and Back opens history', (tester) async {
     _setInitialLocation(tester, path);
-    await tester.pumpWidget(_serviceHistoryApp(signedIn: false));
+    final app = _serviceHistoryApp(signedIn: false);
+    final repo = app.serviceRepo as InMemoryServiceRepo;
+    await tester.pumpWidget(app);
     await tester.pumpAndSettle();
     expect(findWelcomeScreen, findsOneWidget);
     await WelcomeRobot(tester).tapLoginButton(pump: .settle);
 
     expect(_location(tester, findServiceFormScreen), path);
     expect(find.text(vehicle.name), findsOneWidget);
+    expect(repo.listCalls, 0);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(_location(tester, findServiceScreen), historyPath);
+    expect(repo.listCalls, 1);
   });
 
   testWidgets('saving from history returns to the updated list', (tester) async {
@@ -794,7 +798,7 @@ void _testCancelNewService() {
           }
         }
         expect(repo.createIds, isEmpty);
-        expect(repo.listCalls, shortcut ? 0 : 1);
+        expect(repo.listCalls, shortcut ? 0 : 2);
         expect((app.vehicleRepo as InMemoryVehicleRepo).listCalls, shortcut ? 2 : 1);
         expect((app.operationRepo as InMemoryOperationRepo).listCalls, 0);
       });
@@ -862,9 +866,7 @@ Future<String> _retryAfterLostResponse(
 }
 
 void _testHistoryConflict() {
-  testWidgets('a create conflict keeps the draft and refreshes the open vehicle history', (
-    tester,
-  ) async {
+  testWidgets('a create conflict keeps the draft and history refreshes on return', (tester) async {
     final app = _serviceHistoryApp(services: [samples.fourRunnerTireService]);
     final repo = app.serviceRepo as InMemoryServiceRepo;
     final vehicle = samples.santaFe;
@@ -885,7 +887,7 @@ void _testHistoryConflict() {
     expect(form.odometer, '42');
     expect(form.details, 'Oil change');
     expect(form.saveButton.enabled, isTrue);
-    expect(repo.listCalls, 2);
+    expect(repo.listCalls, 1);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -974,7 +976,7 @@ void _testEditService() {
   final inspection = _inspection;
   final historyPath = '/vehicles/${inspection.vehicleId}/services';
   _testServiceEditLinks(inspection);
-  testWidgets('Edit opens the selected service prefilled and Back preserves history', (
+  testWidgets('Edit opens the selected service prefilled and Back refreshes history', (
     tester,
   ) async {
     final repo = await _openServiceEditor(tester, inspection);
@@ -987,6 +989,7 @@ void _testEditService() {
     expect(form.details, equals(inspection.details));
     expect(form.mileageUnitLabel, equals(samples.santaFe.mileageUnit.name));
     await form.enterDetails('Unsaved edit');
+    await repo.delete(samples.santaFeOilService.id);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -994,9 +997,9 @@ void _testEditService() {
     expect(findServiceFormScreen, findsNothing);
     expect(findServiceScreen, findsOneWidget);
     expect(_location(tester, findServiceScreen), historyPath);
-    expect(services.findServiceCard(samples.santaFeOilService.id), findsOneWidget);
+    expect(services.findServiceCard(samples.santaFeOilService.id), findsNothing);
     expect(services.findServiceCard(inspection.id), findsOneWidget);
-    expect(repo.listCalls, equals(1));
+    expect(repo.listCalls, equals(2));
     expect(repo.updateCalls, equals(0));
     expect(repo.services[inspection.id], same(inspection));
   });
@@ -1296,11 +1299,13 @@ void _testOperationRepository() {
     expect(operations.findOperationCard(samples.oilChangeOperation.id), findsNothing);
     expect(operationRepo.listCalls, equals(1));
 
+    await serviceRepo.delete(samples.fourRunnerTireService.id);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     expect(findServiceScreen, findsOneWidget);
-    expect(serviceRepo.listCalls, equals(1));
+    expect(services.findServiceCard(samples.fourRunnerTireService.id), findsNothing);
+    expect(serviceRepo.listCalls, equals(2));
     await tester.pageBack();
     await tester.pumpAndSettle();
 

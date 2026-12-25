@@ -91,7 +91,7 @@ void main() {
 
     group('Operations', () {
       for (final service in samples.sampleServices) {
-        testWidgets('tapping ${service.id} opens its operations and Back preserves history', (
+        testWidgets('tapping ${service.id} opens its operations and Back returns to history', (
           tester,
         ) async {
           final vehicle = samples.sampleVehicles.singleWhere(
@@ -147,7 +147,6 @@ void main() {
           expect(findOperationScreen, findsNothing);
           expect(findServiceScreen, findsOneWidget);
           expectServicesVisible(tester, [otherService, service]);
-          expect(harness.repo.listCalls, equals(1));
           expect(harness.operationRepo.listCalls, equals(1));
         });
       }
