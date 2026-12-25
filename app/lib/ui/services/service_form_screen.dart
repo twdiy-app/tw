@@ -20,6 +20,7 @@ class const ServiceFormScreen({
   static const odometerFieldKey = ValueKey('service-odometer-field');
   static const detailsFieldKey = ValueKey('service-details-field');
   static const saveButtonKey = ValueKey('service-save-button');
+  static const viewHistoryButtonKey = ValueKey('service-view-history-button');
   static const errorSnackBarKey = ValueKey('service-save-error-snackbar');
 
   @override
@@ -138,6 +139,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
               ),
               action: hasConflict && onViewHistory != null
                   ? SnackBarAction(
+                      key: ServiceFormScreen.viewHistoryButtonKey,
                       label: 'View history',
                       onPressed: () {
                         if (mounted && ModalRoute.of(context)?.isCurrent == true) onViewHistory();

@@ -13,12 +13,14 @@ import 'package:app/testing/stub.dart';
 import 'package:app/ui/garage/sample_garage_dialog.dart';
 import 'package:app/ui/garage/vehicle_form_screen.dart';
 import 'package:app/ui/not_found_screen.dart';
+import 'package:app/ui/services/service_form_screen.dart';
 import 'package:app/ui/services/service_screen.dart';
 import 'package:app/testing/samples.dart' as samples;
 
 import '../robots.dart';
 
 final _goHomeButton = find.byKey(NotFoundScreen.homeButtonKey);
+final _viewHistoryButton = find.byKey(ServiceFormScreen.viewHistoryButtonKey);
 final _samplePrompt = find.byType(SampleGarageDialog);
 
 void main() {
@@ -819,6 +821,7 @@ void _testHistoryConflict() {
       find.text('This service may already be saved. Check the service history.'),
       findsOneWidget,
     );
+    expect(_viewHistoryButton, findsNothing);
     expect(form.odometer, '42');
     expect(form.details, 'Oil change');
     expect(form.saveButton.enabled, isTrue);
@@ -1128,37 +1131,68 @@ void _testShortcutHistory() {
 }
 
 void _testShortcutConflict() {
-  testWidgets('a service shortcut conflict can open fresh history without losing the draft', (
-    tester,
-  ) async {
+  final vehicle = samples.fourRunner;
+  final historyPath = '/vehicles/${vehicle.id}/services';
+  Future<String> openHistory(WidgetTester tester) async {
     final app = _serviceHistoryApp();
     final repo = app.serviceRepo as InMemoryServiceRepo;
-    final vehicle = samples.fourRunner;
-    final form = ServiceFormRobot(tester);
     await tester.pumpWidget(app);
     await tester.pumpAndSettle();
     await GarageRobot(tester).tapVehicleNewService(vehicle.id);
 
     final id = await _retryAfterLostResponse(tester, repo, vehicle);
-
     expect(findOperationScreen, findsNothing);
     expect(repo.listCalls, 0);
 
-    await tester.tap(
-      find.descendant(of: form.findSaveError, matching: find.byType(SnackBarAction)),
-    );
+    await tester.tap(_viewHistoryButton);
     await tester.pumpAndSettle();
-
-    expect(_location(tester, findServiceScreen), '/vehicles/${vehicle.id}/services');
+    expect(_location(tester, findServiceScreen), historyPath);
     expect(ServiceRobot(tester).findServiceCard(id), findsOneWidget);
     expect(repo.listCalls, 1);
     expect((app.operationRepo as InMemoryOperationRepo).listCalls, 0);
+    return id;
+  }
 
+  Future<void> backToDraft(WidgetTester tester) async {
+    expect(_location(tester, findServiceScreen), historyPath);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(_location(tester, findServiceFormScreen), '/vehicles/${vehicle.id}/services/new');
+    final form = ServiceFormRobot(tester);
+    expect(_location(tester, findServiceFormScreen), '$historyPath/new');
     expect(form.odometer, '42');
     expect(form.details, 'Oil change');
+  }
+
+  testWidgets('View history opens fresh history and Back restores the shortcut draft', (
+    tester,
+  ) async {
+    await openHistory(tester);
+    await backToDraft(tester);
+  });
+
+  testWidgets('View history keeps the shortcut draft when another service form is cancelled', (
+    tester,
+  ) async {
+    await openHistory(tester);
+    await ServiceRobot(tester).tapNewService();
+    expect(_location(tester, findServiceFormScreen), '$historyPath/new');
+    expect(ServiceFormRobot(tester).details, isEmpty);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await backToDraft(tester);
+  });
+
+  testWidgets('View history keeps the shortcut draft when the saved service is edited', (
+    tester,
+  ) async {
+    final id = await openHistory(tester);
+    await ServiceRobot(tester).tapServiceMenuEdit(id);
+    expect(_location(tester, findServiceFormScreen), '$historyPath/$id/edit');
+    final form = ServiceFormRobot(tester);
+    await form.enterDetails('Edited in history');
+    await form.saveForm(pump: .settle);
+    expect(find.text('Edited in history'), findsOneWidget);
+    await backToDraft(tester);
   });
 }
 

@@ -98,8 +98,10 @@ class _ServiceScreenState extends State<ServiceScreen> {
         key: ServiceScreen.addButtonKey,
         icon: const Icon(Icons.add),
         label: const Text('Log Service'),
-        onPressed: () =>
-            context.goNamed(newServiceRouteName, pathParameters: {'vehicleId': widget.vehicle.id}),
+        onPressed: () => context.pushNamed<Service>(
+          newServiceRouteName,
+          pathParameters: {'vehicleId': widget.vehicle.id},
+        ),
       ),
     );
   }
@@ -120,9 +122,9 @@ class const _ServiceActions({
   required final Future<void> Function() reloadAfterChange,
   required final VoidCallback? onChanged,
 }) {
-  Future<void> handle(ServiceAction action, Service service) async => switch (action) {
+  Future<void> handle(ServiceAction action, Service service) => switch (action) {
     .operations => _openOperations(service),
-    .edit => context.goNamed(
+    .edit => context.pushNamed<Service>(
       editServiceRouteName,
       pathParameters: {'vehicleId': vehicle.id, 'serviceId': service.id},
     ),
