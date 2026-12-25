@@ -5,7 +5,6 @@ import 'package:app/app/vehicle_service.dart';
 import 'package:app/ui/delete_and_refresh.dart';
 import 'package:app/ui/garage/logout_confirmation_dialog.dart';
 import 'package:app/ui/garage/vehicle_card.dart';
-import 'package:app/ui/garage/vehicle_form_screen.dart';
 import 'package:app/ui/list_state_view.dart';
 import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/open_and_refresh_on_change.dart';
@@ -160,17 +159,8 @@ class const _GarageActions({
   required final Future<void> Function() reload,
   required final Future<void> Function(String) delete,
 }) {
-  Future<void> _editVehicle(Vehicle vehicle) async {
-    final refresh = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => VehicleFormScreen(now: now, vehicle: vehicle),
-      ),
-    );
-    if (refresh == true && context.mounted) await reload();
-  }
-
-  Future<void> handle(VehicleAction action, Vehicle vehicle) => switch (action) {
-    .edit => _editVehicle(vehicle),
+  Future<void> handle(VehicleAction action, Vehicle vehicle) async => switch (action) {
+    .edit => context.goNamed(editVehicleRouteName, pathParameters: {'vehicleId': vehicle.id}),
     .delete => _deleteVehicle(vehicle),
     .services => _openServices(vehicle),
     .newService => _openServiceForm(vehicle),

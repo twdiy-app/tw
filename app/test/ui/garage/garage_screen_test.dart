@@ -192,33 +192,6 @@ void main() {
       });
     });
 
-    group('Edit a Vehicle', () {
-      testWidgets('saving edits updates the vehicle in the garage', (WidgetTester tester) async {
-        final harness = Harness();
-        final vehicle = harness.repo.vehicles.values.first;
-        await harness.pumpLoadedScreen(tester);
-
-        final garage = GarageRobot(tester);
-        final form = VehicleFormRobot(tester);
-        await garage.tapVehicleMenuEdit(vehicle.id);
-
-        expect(findGarageScreen, findsNothing);
-        expect(findVehicleFormScreen, findsOne);
-
-        await form.enterName('New Name');
-        await form.enterDetails('- Winter tires');
-        await form.selectDayAndConfirm('13');
-        await form.saveForm(pump: .settle);
-
-        expect(findGarageScreen, findsOne);
-        expect(findVehicleFormScreen, findsNothing);
-        expect(find.text(vehicle.name), findsNothing);
-        expect(find.text('New Name'), findsOne);
-        expect(find.text('Winter tires', findRichText: true), findsOneWidget);
-        expect(harness.repo.listCalls, equals(2));
-      });
-    });
-
     group('Manage schedules', () {
       testWidgets('opens schedules for the selected vehicle and returns without reloading', (
         WidgetTester tester,

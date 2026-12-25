@@ -48,6 +48,7 @@ void main() {
     _testSessionRedirects();
     _testSessionFlows();
     _testAddVehicle();
+    _testEditVehicle();
     _testSampleGaragePrompt();
     _testSampleGarageErrors();
     _testOperationRepository();
@@ -105,18 +106,23 @@ void _setInitialLocation(WidgetTester tester, String location) {
   addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
 }
 
+Future<InMemoryVehicleRepo> _openSampleGarage(WidgetTester tester) async {
+  final auth = AuthServiceMock()..restoredUser = Future.value(samples.sampleUser);
+  final app = _emptyApp(authService: auth);
+  final repo = app.vehicleRepo as InMemoryVehicleRepo;
+  for (final vehicle in samples.sampleVehicles) {
+    repo.vehicles[vehicle.id] = vehicle;
+  }
+  await tester.pumpWidget(app);
+  await tester.pumpAndSettle();
+  return repo;
+}
+
 void _testAddVehicle() {
   const location = '/vehicles/new';
 
   testWidgets('Add Vehicle changes the URL and Back preserves the garage', (tester) async {
-    final auth = AuthServiceMock()..restoredUser = Future.value(samples.sampleUser);
-    final app = _emptyApp(authService: auth);
-    final repo = app.vehicleRepo as InMemoryVehicleRepo;
-    for (final vehicle in samples.sampleVehicles) {
-      repo.vehicles[vehicle.id] = vehicle;
-    }
-    await tester.pumpWidget(app);
-    await tester.pumpAndSettle();
+    final repo = await _openSampleGarage(tester);
 
     await GarageRobot(tester).tapNewVehicle();
     expect(_location(tester, findVehicleFormScreen), location);
@@ -203,6 +209,69 @@ void _testAddVehicle() {
     expect(_location(tester, findGarageScreen), '/');
     expect(GarageRobot(tester).findVehicleCard(id), findsOneWidget);
     expect(repo.listCalls, 2);
+  });
+}
+
+void _testEditVehicle() {
+  final vehicle = samples.fourRunner;
+  final location = '/vehicles/${vehicle.id}/edit';
+
+  testWidgets('Edit opens the selected vehicle URL and saving refreshes the garage', (
+    tester,
+  ) async {
+    final repo = await _openSampleGarage(tester);
+
+    await GarageRobot(tester).tapVehicleMenuEdit(vehicle.id);
+    final form = VehicleFormRobot(tester);
+    expect(_location(tester, findVehicleFormScreen), location);
+    expect(form.name, vehicle.name);
+    expect(findGarageScreen, findsNothing);
+
+    await form.enterName('New Name');
+    await form.enterDetails('- Winter tires');
+    await form.selectDayAndConfirm('13');
+    await form.saveForm(pump: .settle);
+
+    expect(_location(tester, findGarageScreen), '/');
+    expect(findVehicleFormScreen, findsNothing);
+    expect(find.text(vehicle.name), findsNothing);
+    expect(find.text('New Name'), findsOneWidget);
+    expect(find.text('Winter tires', findRichText: true), findsOneWidget);
+    expect(repo.listCalls, 2);
+  });
+
+  testWidgets('an edit link survives login and Back discards unsaved changes', (tester) async {
+    _setInitialLocation(tester, location);
+    final app = _emptyApp();
+    final repo = app.vehicleRepo as InMemoryVehicleRepo;
+    repo.vehicles[vehicle.id] = vehicle;
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+    expect(findVehicleFormScreen, findsNothing);
+    await WelcomeRobot(tester).tapLoginButton(pump: .settle);
+
+    expect(_location(tester, findVehicleFormScreen), location);
+    final form = VehicleFormRobot(tester);
+    expect(form.name, vehicle.name);
+    await form.enterName('Discard me');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(_location(tester, findGarageScreen), '/');
+    expect(find.text(vehicle.name), findsOneWidget);
+    expect(repo.listCalls, 1);
+  });
+
+  testWidgets('an edit link to a missing vehicle offers a way back to the garage', (tester) async {
+    _setInitialLocation(tester, location);
+    final auth = AuthServiceMock()..restoredUser = Future.value(samples.sampleUser);
+    await tester.pumpWidget(_emptyApp(authService: auth));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vehicle not found'), findsOneWidget);
+    await tester.tap(find.text('Go home'));
+    await tester.pumpAndSettle();
+    expect(_location(tester, findGarageScreen), '/');
   });
 }
 

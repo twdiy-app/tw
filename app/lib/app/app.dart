@@ -11,6 +11,7 @@ import 'package:app/ui/error_retry_view.dart';
 import 'package:app/ui/garage/garage_screen.dart';
 import 'package:app/ui/garage/sample_garage_dialog.dart';
 import 'package:app/ui/garage/vehicle_form_screen.dart';
+import 'package:app/ui/garage/vehicle_loader.dart';
 import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/not_found_screen.dart';
 import 'package:app/ui/theme/app_theme.dart';
@@ -42,7 +43,10 @@ class _TwAppState() extends State<TwApp> {
       GoRoute(
         path: garagePath,
         builder: _buildHome,
-        routes: [GoRoute(path: newVehiclePath, builder: _buildNewVehicle)],
+        routes: [
+          GoRoute(path: newVehiclePath, builder: _buildNewVehicle),
+          GoRoute(name: editVehicleRouteName, path: editVehiclePath, builder: _buildEditVehicle),
+        ],
       ),
       GoRoute(path: loginPath, builder: _buildHome),
     ],
@@ -76,6 +80,16 @@ class _TwAppState() extends State<TwApp> {
 
   Widget _buildNewVehicle(BuildContext context, GoRouterState state) =>
       _sessionPage(state, (_) => VehicleFormScreen(onChanged: _vehicleChanges.changed));
+
+  Widget _buildEditVehicle(BuildContext context, GoRouterState state) => _sessionPage(
+    state,
+    (_) => VehicleLoader(
+      vehicleId: state.pathParameters['vehicleId']!,
+      repo: widget.vehicleRepo,
+      onHome: () => context.go(garagePath),
+      builder: (vehicle) => VehicleFormScreen(vehicle: vehicle, onChanged: _vehicleChanges.changed),
+    ),
+  );
 
   Widget _sessionPage(GoRouterState state, Widget Function(SignedIn) signedIn) => ListenableBuilder(
     listenable: _session,
