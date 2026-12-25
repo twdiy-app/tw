@@ -8,7 +8,6 @@ import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/open_and_refresh_on_change.dart';
 import 'package:app/ui/operations/operation_screen.dart';
 import 'package:app/ui/services/service_card.dart';
-import 'package:app/ui/services/service_form_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
@@ -121,9 +120,12 @@ class const _ServiceActions({
   required final Future<void> Function() reloadAfterChange,
   required final VoidCallback? onChanged,
 }) {
-  Future<void> handle(ServiceAction action, Service service) => switch (action) {
+  Future<void> handle(ServiceAction action, Service service) async => switch (action) {
     .operations => _openOperations(service),
-    .edit => _editService(service),
+    .edit => context.goNamed(
+      editServiceRouteName,
+      pathParameters: {'vehicleId': vehicle.id, 'serviceId': service.id},
+    ),
     .delete => _deleteService(service),
   };
 
@@ -145,13 +147,4 @@ class const _ServiceActions({
     refresh: reloadAfterChange,
     errorSnackBarKey: ServiceScreen.deleteErrorSnackBarKey,
   );
-
-  Future<void> _editService(Service service) async {
-    final savedService = await Navigator.of(context).push<Service>(
-      MaterialPageRoute(
-        builder: (_) => ServiceFormScreen(vehicle: vehicle, service: service),
-      ),
-    );
-    if (savedService != null && context.mounted) await reloadAfterChange();
-  }
 }

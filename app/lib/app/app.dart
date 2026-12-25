@@ -15,6 +15,7 @@ import 'package:app/ui/garage/vehicle_loader.dart';
 import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/not_found_screen.dart';
 import 'package:app/ui/services/service_form_screen.dart';
+import 'package:app/ui/services/service_loader.dart';
 import 'package:app/ui/services/service_screen.dart';
 import 'package:app/ui/theme/app_theme.dart';
 import 'package:app/ui/welcome/welcome_screen.dart';
@@ -54,7 +55,14 @@ class _TwAppState() extends State<TwApp> {
             name: serviceHistoryRouteName,
             path: serviceHistoryPath,
             builder: _buildServiceHistory,
-            routes: [GoRoute(name: newServiceRouteName, path: 'new', builder: _buildNewService)],
+            routes: [
+              GoRoute(name: newServiceRouteName, path: 'new', builder: _buildNewService),
+              GoRoute(
+                name: editServiceRouteName,
+                path: ':serviceId/edit',
+                builder: _buildEditService,
+              ),
+            ],
           ),
         ],
       ),
@@ -128,6 +136,20 @@ class _TwAppState() extends State<TwApp> {
       }
       return ServiceFormScreen(vehicle: vehicle, onChanged: _serviceChanges.changed);
     },
+  );
+
+  Widget _buildEditService(BuildContext context, GoRouterState state) => _vehiclePage(
+    context,
+    state,
+    (vehicle) => ServiceLoader(
+      vehicleId: vehicle.id,
+      serviceId: state.pathParameters['serviceId']!,
+      repo: widget.serviceRepo,
+      onHome: () => context.go(garagePath),
+      onMissing: _serviceChanges.changed,
+      builder: (service) =>
+          ServiceFormScreen(vehicle: vehicle, service: service, onChanged: _serviceChanges.changed),
+    ),
   );
 
   Widget _vehiclePage(

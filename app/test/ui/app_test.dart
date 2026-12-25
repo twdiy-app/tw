@@ -13,6 +13,7 @@ import 'package:app/testing/stub.dart';
 import 'package:app/ui/garage/sample_garage_dialog.dart';
 import 'package:app/ui/garage/vehicle_form_screen.dart';
 import 'package:app/ui/not_found_screen.dart';
+import 'package:app/ui/services/service_screen.dart';
 import 'package:app/testing/samples.dart' as samples;
 
 import '../robots.dart';
@@ -57,6 +58,7 @@ void main() {
     _testSampleGarageErrors();
     group('Service history', _testServiceHistory);
     group('New Service', _testNewService);
+    group('Edit Service', _testEditService);
     _testOperationRepository();
 
     testWidgets('the garage shares user preferences and sample data with the app', (tester) async {
@@ -828,6 +830,195 @@ void _testHistoryConflict() {
     expect(history.findServiceCard(id), findsOneWidget);
     expect(history.findServiceCard(samples.fourRunnerTireService.id), findsNothing);
     expect(repo.listCalls, 2);
+  });
+}
+
+void _testServiceEditLinks(Service next) {
+  final service = samples.santaFeOilService;
+  final historyPath = '/vehicles/${service.vehicleId}/services';
+  final path = '$historyPath/${service.id}/edit';
+
+  testWidgets('a direct link survives login and switches services when the URL changes', (
+    tester,
+  ) async {
+    _setInitialLocation(tester, path);
+    await tester.pumpWidget(_serviceHistoryApp(signedIn: false, services: [service, next]));
+    await tester.pumpAndSettle();
+    expect(findWelcomeScreen, findsOneWidget);
+    await WelcomeRobot(tester).tapLoginButton(pump: .settle);
+    final form = ServiceFormRobot(tester);
+    expect(_location(tester, findServiceFormScreen), path);
+    expect(form.details, service.details);
+
+    await form.enterDetails('Unsaved');
+    await _openLocation(tester, '$historyPath/${next.id}/edit');
+    expect(form.details, next.details);
+    expect(form.odometer, next.odometer.toString());
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(_location(tester, findServiceScreen), historyPath);
+  });
+
+  testWidgets('a link under the wrong vehicle offers a way home', (tester) async {
+    _setInitialLocation(tester, '/vehicles/${samples.fourRunner.id}/services/${service.id}/edit');
+    await tester.pumpWidget(_serviceHistoryApp(services: [service]));
+    await tester.pumpAndSettle();
+    expect(findServiceFormScreen, findsNothing);
+    expect(find.text('Service not found'), findsOneWidget);
+    await tester.tap(_goHomeButton);
+    await tester.pumpAndSettle();
+    expect(_location(tester, findGarageScreen), '/');
+  });
+
+  testWidgets('a service deleted elsewhere disappears from history after Back', (tester) async {
+    final app = _serviceHistoryApp(services: [service]);
+    final history = ServiceRobot(tester);
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+    await GarageRobot(tester).tapVehicleMenuServices(service.vehicleId);
+    await app.serviceRepo.delete(service.id);
+    await history.tapServiceMenuEdit(service.id);
+    expect(find.text('Service not found'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_location(tester, findServiceScreen), historyPath);
+    expect(history.findServiceCard(service.id), findsNothing);
+  });
+}
+
+final _inspection = Service(
+  'inspection',
+  vehicleId: samples.santaFe.id,
+  date: CalendarDate(2026, 11, 3),
+  odometer: 121000,
+  details: 'Check brakes and tires',
+);
+
+Future<InMemoryServiceRepo> _openServiceEditor(WidgetTester tester, Service service) async {
+  final app = _serviceHistoryApp(services: [...samples.sampleServices, _inspection]);
+  await tester.pumpWidget(app);
+  await tester.pumpAndSettle();
+  await GarageRobot(tester).tapVehicleMenuServices(service.vehicleId);
+  await ServiceRobot(tester).tapServiceMenuEdit(service.id);
+  expect(
+    _location(tester, findServiceFormScreen),
+    '/vehicles/${service.vehicleId}/services/${service.id}/edit',
+  );
+  return app.serviceRepo as InMemoryServiceRepo;
+}
+
+void _testEditService() {
+  final inspection = _inspection;
+  final historyPath = '/vehicles/${inspection.vehicleId}/services';
+  _testServiceEditLinks(inspection);
+  testWidgets('Edit opens the selected service prefilled and Back preserves history', (
+    tester,
+  ) async {
+    final repo = await _openServiceEditor(tester, inspection);
+    final services = ServiceRobot(tester);
+    final form = ServiceFormRobot(tester);
+    expect(findServiceScreen, findsNothing);
+    expect(find.text('Edit Service'), findsOneWidget);
+    expect(form.selectedDate, equals(inspection.date));
+    expect(form.odometer, equals(inspection.odometer.toString()));
+    expect(form.details, equals(inspection.details));
+    expect(form.mileageUnitLabel, equals(samples.santaFe.mileageUnit.name));
+    await form.enterDetails('Unsaved edit');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(findServiceFormScreen, findsNothing);
+    expect(findServiceScreen, findsOneWidget);
+    expect(_location(tester, findServiceScreen), historyPath);
+    expect(services.findServiceCard(samples.santaFeOilService.id), findsOneWidget);
+    expect(services.findServiceCard(inspection.id), findsOneWidget);
+    expect(repo.listCalls, equals(1));
+    expect(repo.updateCalls, equals(0));
+    expect(repo.services[inspection.id], same(inspection));
+  });
+
+  _testSaveServiceEdits(inspection);
+  _testFailedServiceEdit();
+}
+
+void _testSaveServiceEdits(Service inspection) {
+  final historyPath = '/vehicles/${inspection.vehicleId}/services';
+  testWidgets('saving edits reloads history and changes only the selected service', (tester) async {
+    final repo = await _openServiceEditor(tester, inspection);
+    final services = ServiceRobot(tester);
+    final form = ServiceFormRobot(tester);
+    await form.selectDayAndConfirm('13');
+    await form.enterOdometer('123456');
+    await form.enterDetails('Updated inspection');
+    final refresh = repo.pauseNextList();
+
+    await form.saveForm();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(findServiceFormScreen, findsNothing);
+    expect(find.byKey(ServiceScreen.loadingIndicatorKey), findsOneWidget);
+    expect(repo.listCalls, equals(2));
+    refresh.complete();
+    await tester.pumpAndSettle();
+
+    final updated = repo.services[inspection.id]!;
+    expect(repo.updateCalls, equals(1));
+    expect(repo.services, hasLength(3));
+    expect(updated.vehicleId, equals(inspection.vehicleId));
+    expect(updated.date, equals(CalendarDate(2026, 11, 13)));
+    expect(updated.odometer, equals(123456));
+    expect(updated.details, equals('Updated inspection'));
+    expect(_location(tester, findServiceScreen), historyPath);
+    expect(services.findServiceCard(samples.santaFeOilService.id), findsOneWidget);
+    expect(find.text(updated.details), findsOneWidget);
+    final updatedCard = services.findServiceCard(inspection.id);
+    expect(
+      find.descendant(of: updatedCard, matching: find.textContaining(' at 123,456 km')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: updatedCard, matching: find.text(inspection.details)), findsNothing);
+    expect(repo.services[samples.santaFeOilService.id], same(samples.santaFeOilService));
+    expect(repo.services[samples.fourRunnerTireService.id], same(samples.fourRunnerTireService));
+    expect(services.findServiceCard(samples.fourRunnerTireService.id), findsNothing);
+  });
+}
+
+void _testFailedServiceEdit() {
+  testWidgets('failed edits keep the form open and refresh history only after retry succeeds', (
+    tester,
+  ) async {
+    final service = samples.fourRunnerTireService;
+    final repo = await _openServiceEditor(tester, service);
+    final services = ServiceRobot(tester);
+    final form = ServiceFormRobot(tester);
+    await form.enterDetails('Updated tire service');
+    final pending = repo.pauseNextUpdate();
+
+    await form.saveForm();
+    pending.completeError(Exception('Network error'));
+    await tester.pumpAndSettle();
+
+    expect(findServiceFormScreen, findsOneWidget);
+    expect(
+      _location(tester, findServiceFormScreen),
+      '/vehicles/${service.vehicleId}/services/${service.id}/edit',
+    );
+    expect(form.findSaveError, findsOneWidget);
+    expect(form.details, equals('Updated tire service'));
+    expect(repo.listCalls, equals(1));
+    expect(repo.services[service.id], same(service));
+
+    await form.saveForm(pump: .settle);
+
+    expect(findServiceFormScreen, findsNothing);
+    expect(findServiceScreen, findsOneWidget);
+    expect(repo.listCalls, equals(2));
+    expect(repo.updateCalls, equals(2));
+    expect(_location(tester, findServiceScreen), '/vehicles/${service.vehicleId}/services');
+    expect(services.findServiceCard(service.id), findsOneWidget);
+    expect(find.textContaining(' at 45,000 mi'), findsOneWidget);
+    expect(find.text('Updated tire service'), findsOneWidget);
   });
 }
 
