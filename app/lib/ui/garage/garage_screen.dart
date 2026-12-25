@@ -11,7 +11,6 @@ import 'package:app/ui/open_and_refresh_on_change.dart';
 import 'package:app/ui/operations/operation_screen.dart';
 import 'package:app/ui/schedules/schedule_screen.dart';
 import 'package:app/ui/services/service_form_screen.dart';
-import 'package:app/ui/services/service_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
@@ -182,11 +181,8 @@ class const _GarageActions({
     refresh: reload,
   );
 
-  Future<void> _openServices(Vehicle vehicle) => openAndRefreshOnChange(
-    context: context,
-    buildScreen: (onChanged) => ServiceScreen(vehicle: vehicle, onChanged: onChanged),
-    refresh: reload,
-  );
+  void _openServices(Vehicle vehicle) =>
+      context.goNamed(serviceHistoryRouteName, pathParameters: {'vehicleId': vehicle.id});
 
   Future<void> _openServiceForm(Vehicle vehicle) async {
     final service = await Navigator.of(context).push<Service>(

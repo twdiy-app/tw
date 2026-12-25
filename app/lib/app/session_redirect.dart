@@ -5,9 +5,11 @@ const loginPath = '/login';
 const newVehiclePath = '/vehicles/new';
 const editVehicleRouteName = 'editVehicle';
 const editVehiclePath = '/vehicles/:vehicleId/edit';
+const serviceHistoryRouteName = 'serviceHistory';
+const serviceHistoryPath = '/vehicles/:vehicleId/services';
 
 bool _isProtected(Uri uri) => switch (uri.pathSegments) {
-  ['vehicles', final id, 'edit'] => id.isNotEmpty,
+  ['vehicles', final id, 'edit' || 'services'] => id.isNotEmpty,
   _ => uri.path == garagePath || uri.path == newVehiclePath,
 };
 

@@ -14,10 +14,12 @@ import 'package:app/ui/garage/vehicle_form_screen.dart';
 import 'package:app/ui/garage/vehicle_loader.dart';
 import 'package:app/ui/loading_view.dart';
 import 'package:app/ui/not_found_screen.dart';
+import 'package:app/ui/services/service_screen.dart';
 import 'package:app/ui/theme/app_theme.dart';
 import 'package:app/ui/welcome/welcome_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared/model.dart';
 
 class const TwApp({
   super.key,
@@ -46,6 +48,11 @@ class _TwAppState() extends State<TwApp> {
         routes: [
           GoRoute(path: newVehiclePath, builder: _buildNewVehicle),
           GoRoute(name: editVehicleRouteName, path: editVehiclePath, builder: _buildEditVehicle),
+          GoRoute(
+            name: serviceHistoryRouteName,
+            path: serviceHistoryPath,
+            builder: _buildServiceHistory,
+          ),
         ],
       ),
       GoRoute(path: loginPath, builder: _buildHome),
@@ -81,14 +88,33 @@ class _TwAppState() extends State<TwApp> {
   Widget _buildNewVehicle(BuildContext context, GoRouterState state) =>
       _sessionPage(state, (_) => VehicleFormScreen(onChanged: _vehicleChanges.changed));
 
-  Widget _buildEditVehicle(BuildContext context, GoRouterState state) => _sessionPage(
+  Widget _buildEditVehicle(BuildContext context, GoRouterState state) => _vehiclePage(
+    context,
+    state,
+    (vehicle) => VehicleFormScreen(vehicle: vehicle, onChanged: _vehicleChanges.changed),
+  );
+
+  Widget _buildServiceHistory(BuildContext context, GoRouterState state) {
+    final onChanged = _vehicleChanges.onReturn(ModalRoute.of(context)!);
+    return _vehiclePage(
+      context,
+      state,
+      (vehicle) => ServiceScreen(vehicle: vehicle, onChanged: onChanged),
+    );
+  }
+
+  Widget _vehiclePage(
+    BuildContext context,
+    GoRouterState state,
+    Widget Function(Vehicle) builder,
+  ) => _sessionPage(
     state,
     (_) => VehicleLoader(
       vehicleId: state.pathParameters['vehicleId']!,
       repo: widget.vehicleRepo,
       onHome: () => context.go(garagePath),
       onMissing: _vehicleChanges.changed,
-      builder: (vehicle) => VehicleFormScreen(vehicle: vehicle, onChanged: _vehicleChanges.changed),
+      builder: builder,
     ),
   );
 
@@ -130,6 +156,15 @@ class _TwAppState() extends State<TwApp> {
 }
 
 class _VehicleChanges extends ChangeNotifier {
+  final _pending = <Route<dynamic>>{};
+
+  VoidCallback onReturn(Route<dynamic> route) => () async {
+    if (!_pending.add(route)) return;
+    await route.popped;
+    _pending.remove(route);
+    changed();
+  };
+
   void changed() {
     if (hasListeners) notifyListeners();
   }

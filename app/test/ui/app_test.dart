@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
+import 'package:shared/time.dart';
 import 'package:app/app/auth_service.dart';
 import 'package:app/app/app.dart';
 import 'package:app/app/app_dependencies.dart';
@@ -54,6 +55,7 @@ void main() {
     _testMissingVehicle();
     _testSampleGaragePrompt();
     _testSampleGarageErrors();
+    group('Service history', _testServiceHistory);
     _testOperationRepository();
 
     testWidgets('the garage shares user preferences and sample data with the app', (tester) async {
@@ -547,6 +549,241 @@ void _testSampleGarageErrors() {
     await garage.addSampleVehicle();
     expect(garage.findVehicleCard(vehicle.id), findsOneWidget);
     expect(_samplePrompt, findsNothing);
+  });
+}
+
+TwApp _serviceHistoryApp({
+  bool signedIn = true,
+  Iterable<Vehicle>? vehicles,
+  Iterable<Service> services = const [],
+}) {
+  final auth = AuthServiceMock();
+  if (signedIn) auth.restoredUser = Future.value(samples.sampleUser);
+  final app = _emptyApp(authService: auth);
+  final vehicleRepo = app.vehicleRepo as InMemoryVehicleRepo;
+  final serviceRepo = app.serviceRepo as InMemoryServiceRepo;
+  for (final vehicle in vehicles ?? samples.sampleVehicles) {
+    vehicleRepo.vehicles[vehicle.id] = vehicle;
+  }
+  for (final service in services) {
+    serviceRepo.services[service.id] = service;
+  }
+  return app;
+}
+
+void _testServiceHistory() {
+  testWidgets('a service history link survives login and Back returns to the garage', (
+    tester,
+  ) async {
+    final vehicle = samples.santaFe;
+    final path = '/vehicles/${vehicle.id}/services';
+    _setInitialLocation(tester, path);
+    final service = samples.santaFeOilService;
+    final app = _serviceHistoryApp(signedIn: false, services: [service]);
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+    expect(findWelcomeScreen, findsOneWidget);
+    await WelcomeRobot(tester).tapLoginButton(pump: .settle);
+    expect(_location(tester, findServiceScreen), path);
+    expect(ServiceRobot(tester).findServiceCard(service.id), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(_location(tester, findGarageScreen), '/');
+  });
+
+  for (final service in samples.sampleServices) {
+    testWidgets('opens ${service.vehicleId} services and returns without reloading', (
+      tester,
+    ) async {
+      final app = _serviceHistoryApp(services: samples.sampleServices);
+      final repo = app.vehicleRepo as InMemoryVehicleRepo;
+      final serviceRepo = app.serviceRepo as InMemoryServiceRepo;
+      final garage = GarageRobot(tester);
+      final services = ServiceRobot(tester);
+      final vehicle = repo.vehicles[service.vehicleId]!;
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+
+      await garage.tapVehicleMenuServices(vehicle.id);
+
+      expect(_location(tester, findServiceScreen), '/vehicles/${vehicle.id}/services');
+      expect(findGarageScreen, findsNothing);
+      expect(find.text(vehicle.name), findsOneWidget);
+      expect(find.byIcon(Icons.build_outlined), findsOneWidget);
+      expect(services.findServiceCard(service.id), findsOneWidget);
+      for (final other in samples.sampleServices.where((s) => s.vehicleId != vehicle.id)) {
+        expect(services.findServiceCard(other.id), findsNothing);
+      }
+      expect(serviceRepo.listCalls, equals(1));
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(findServiceScreen, findsNothing);
+      expect(findGarageScreen, findsOneWidget);
+      expect(_location(tester, findGarageScreen), '/');
+      for (final sample in samples.sampleVehicles) {
+        expect(garage.findVehicleCard(sample.id), findsOneWidget);
+      }
+      expect(repo.listCalls, equals(1));
+    });
+  }
+
+  _testServiceOdometer();
+  _testShortcutHistory();
+  _testShortcutConflict();
+}
+
+void _testServiceOdometer() {
+  testWidgets('editing a service refreshes the odometer used by due schedules', (tester) async {
+    final date = CalendarDate(2009, 10, 14);
+    Vehicle vehicleWithReading(int value) => Vehicle(
+      'vehicle-id',
+      name: 'Civic',
+      manufactureDate: CalendarDate(2008),
+      mileageUnit: .km,
+      odometer: Odometer(date: date, value: value),
+    );
+    final vehicle = vehicleWithReading(20000);
+    final service = Service(
+      'service-id',
+      vehicleId: vehicle.id,
+      date: date,
+      odometer: 20000,
+      details: '',
+    );
+    final app = _serviceHistoryApp(vehicles: [vehicle], services: [service]);
+    final vehicles = app.vehicleRepo as InMemoryVehicleRepo;
+    (app.scheduleRepo as InMemoryScheduleRepo).schedules['oil'] = Schedule(
+      id: 'oil',
+      vehicleId: vehicle.id,
+      name: 'Oil change',
+      intervalDistance: 5000,
+      intervalMonths: null,
+      details: '',
+      nextDue: (date: null, odometer: 20200),
+    );
+
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+    expect(find.text('Oil change — due in 200 km'), findsOneWidget);
+
+    await GarageRobot(tester).tapVehicleMenuServices(vehicle.id);
+    expect(_location(tester, findServiceScreen), '/vehicles/${vehicle.id}/services');
+    await ServiceRobot(tester).tapServiceMenuEdit(service.id);
+    final form = ServiceFormRobot(tester);
+    await form.enterOdometer('20300');
+    await form.saveForm(pump: .settle);
+    vehicles.vehicles[vehicle.id] = vehicleWithReading(20300);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Oil change — due in 200 km'), findsNothing);
+    expect(find.text('Oil change — overdue by 100 km'), findsOneWidget);
+  });
+}
+
+void _testShortcutHistory() {
+  for (final vehicle in samples.sampleVehicles) {
+    testWidgets('saves a new service for ${vehicle.name} and opens its operations', (tester) async {
+      final app = _serviceHistoryApp();
+      final vehicles = app.vehicleRepo as InMemoryVehicleRepo;
+      final serviceRepo = app.serviceRepo as InMemoryServiceRepo;
+      final operationRepo = app.operationRepo as InMemoryOperationRepo;
+      final garage = GarageRobot(tester);
+      final form = ServiceFormRobot(tester);
+      final services = ServiceRobot(tester);
+      final operations = OperationRobot(tester);
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      await garage.tapVehicleNewService(vehicle.id);
+      final date = form.selectedDate;
+      await form.enterOdometer('12345');
+      await form.enterDetails('  Shortcut service  ');
+
+      await form.saveForm(pump: .settle);
+
+      expect(findServiceFormScreen, findsNothing);
+      expect(findGarageScreen, findsNothing);
+      expect(findOperationScreen, findsOneWidget);
+      expect(vehicles.listCalls, equals(1));
+      final created = serviceRepo.services.values.single;
+      expect(created.vehicleId, equals(vehicle.id));
+      expect(created.date, equals(date));
+      expect(created.odometer, equals(12345));
+      expect(created.details, equals('Shortcut service'));
+      expect(operations.selectedService, same(created));
+      expect(operations.vehicleNameText.data, equals(vehicle.name));
+      expect(operationRepo.listCalls, equals(1));
+      expect(serviceRepo.listCalls, equals(0));
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(findOperationScreen, findsNothing);
+      expect(findServiceFormScreen, findsNothing);
+      expect(findGarageScreen, findsOneWidget);
+      for (final sample in samples.sampleVehicles) {
+        expect(garage.findVehicleCard(sample.id), findsOneWidget);
+      }
+      expect(vehicles.listCalls, equals(2));
+
+      await garage.tapVehicleMenuServices(vehicle.id);
+
+      expect(_location(tester, findServiceScreen), '/vehicles/${vehicle.id}/services');
+      expect(services.findServiceCard(created.id), findsOneWidget);
+      expect(find.text('Shortcut service'), findsOneWidget);
+    });
+  }
+}
+
+void _testShortcutConflict() {
+  testWidgets('a service shortcut conflict can open fresh history without losing the draft', (
+    tester,
+  ) async {
+    final app = _serviceHistoryApp();
+    final repo = app.serviceRepo as InMemoryServiceRepo;
+    final vehicle = samples.fourRunner;
+    final form = ServiceFormRobot(tester);
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+    await GarageRobot(tester).tapVehicleNewService(vehicle.id);
+    await form.enterOdometer('42');
+    final pending = repo.pauseNextCreate();
+    await form.saveForm();
+
+    final id = repo.createIds.single;
+    repo.services[id] = Service(
+      id,
+      vehicleId: vehicle.id,
+      date: form.selectedDate!,
+      odometer: 42,
+      details: 'Saved service',
+    );
+    pending.completeError(Exception('Response lost'));
+    await tester.pumpAndSettle();
+    await form.saveForm(pump: .settle);
+
+    expect(findServiceFormScreen, findsOneWidget);
+    expect(findOperationScreen, findsNothing);
+    expect(repo.createIds, [id, id]);
+    expect(repo.listCalls, 0);
+
+    await tester.tap(
+      find.descendant(of: form.findSaveError, matching: find.byType(SnackBarAction)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_location(tester, findServiceScreen), '/vehicles/${vehicle.id}/services');
+    expect(ServiceRobot(tester).findServiceCard(id), findsOneWidget);
+    expect(repo.listCalls, 1);
+    expect((app.operationRepo as InMemoryOperationRepo).listCalls, 0);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(findServiceFormScreen, findsOneWidget);
+    expect(form.odometer, '42');
   });
 }
 
