@@ -38,8 +38,20 @@ RETURNING *
     } on UniqueViolationException {
       throw DuplicateId();
     }
-    return rows.isEmpty ? null : ServiceRecord.fromRow(rows.single);
+    return _singleService(rows);
   });
+
+  Future<ServiceRecord?> fetchById({required String id}) async {
+    final rows = await _database.execute(
+      Sql.named('''
+SELECT *
+FROM services
+WHERE id = @id:uuid
+'''),
+      parameters: {'id': id},
+    );
+    return _singleService(rows);
+  }
 
   Future<List<ServiceRecord>> fetchByVehicleId({required String vehicleId}) async {
     final rows = await _database.execute(
@@ -99,8 +111,11 @@ RETURNING *
         'now': _now(),
       },
     );
-    return rows.isEmpty ? null : ServiceRecord.fromRow(rows.single);
+    return _singleService(rows);
   });
+
+  static ServiceRecord? _singleService(Result rows) =>
+      rows.isEmpty ? null : ServiceRecord.fromRow(rows.single);
 
   Future<bool> _validate(
     TxSession session, {

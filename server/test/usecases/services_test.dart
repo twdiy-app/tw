@@ -23,8 +23,8 @@ void main() {
     await harness.stopServer();
   });
 
-  Future<Service> createService() =>
-      client.createService(vehicle.id, date: serviceDate, odometer: 150);
+  Future<Service> createService({String details = ''}) =>
+      client.createService(vehicle.id, date: serviceDate, odometer: 150, details: details);
 
   test('a new vehicle has an empty service history', () async {
     expect(await client.listServices(vehicle.id), isEmpty);
@@ -103,6 +103,18 @@ void main() {
     await expectLater(other.listServices(vehicle.id), throwsStatusCode(404));
     expect(await other.listServices(otherVehicle.id), isEmpty);
     expect((await client.listServices(vehicle.id)).single.odometer, 150);
+  });
+
+  test('fetch a service by ID with its vehicle and editable fields', () async {
+    final created = await createService(details: 'Oil change');
+
+    final fetched = await client.fetchService(created.id);
+
+    expect(fetched.id, created.id);
+    expect(fetched.vehicleId, vehicle.id);
+    expect(fetched.date, created.date);
+    expect(fetched.odometer, created.odometer);
+    expect(fetched.details, created.details);
   });
 
   test('list services includes their operations when requested', () async {
@@ -239,6 +251,7 @@ void main() {
       final unauthorized = harness.newClient();
       if (isPending) await unauthorized.createSession();
       await expectLater(unauthorized.listServices(vehicle.id), throwsStatusCode(401));
+      await expectLater(unauthorized.fetchService(created.id), throwsStatusCode(401));
       await expectLater(
         unauthorized.createService(vehicle.id, date: serviceDate, odometer: 150),
         throwsStatusCode(401),
@@ -252,10 +265,11 @@ void main() {
     });
   }
 
-  test("users cannot list, create, edit, or delete another user's service", () async {
+  test("users cannot access or change another user's services", () async {
     final created = await createService();
     final other = await harness.login();
     await expectLater(other.listServices(vehicle.id), throwsStatusCode(404));
+    await expectLater(other.fetchService(created.id), throwsStatusCode(404));
     await expectLater(
       other.createService(vehicle.id, date: serviceDate, odometer: 150),
       throwsStatusCode(404),
@@ -270,9 +284,11 @@ void main() {
     expect(unchanged.odometer, 150);
   });
 
-  test('missing vehicles and services return not found', () async {
+  test('missing vehicles, missing services and malformed service IDs return not found', () async {
     final missing = ResourceId.generate();
     await expectLater(client.listServices(missing), throwsStatusCode(404));
+    await expectLater(client.fetchService(missing), throwsStatusCode(404));
+    await expectLater(client.fetchService('not-a-uuid'), throwsStatusCode(404));
     await expectLater(
       client.createService(missing, date: serviceDate, odometer: 150),
       throwsStatusCode(404),

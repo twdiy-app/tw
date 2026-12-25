@@ -226,6 +226,9 @@ class TwApiClient(UriDesign urlDesign, Handler handler) {
 
   // Services
 
+  Future<Service> fetchService(String id) async =>
+      (await _jsonApi.fetchResource(ResourceType.services, id)).resource.toService();
+
   Future<List<Service>> listServices(String vehicleId, {bool includeOperations = false}) async {
     final response = await _jsonApi.fetchRelatedCollection(
       ResourceType.vehicles,

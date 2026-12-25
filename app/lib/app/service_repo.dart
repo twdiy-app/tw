@@ -4,6 +4,9 @@ import 'package:shared/time.dart';
 abstract interface class ServiceRepo {
   Future<List<Service>> list(String vehicleId);
 
+  /// Returns null if the service is missing or belongs to a different vehicle.
+  Future<Service?> findById(String serviceId, {required String vehicleId});
+
   Future<Service> create(
     String vehicleId, {
     required String id,

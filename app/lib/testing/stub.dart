@@ -201,6 +201,12 @@ class InMemoryServiceRepo({Iterable<Service> initialServices = const []}) implem
   Completer<void> pauseNextDelete() => _deleteGate.pause();
 
   @override
+  Future<Service?> findById(String serviceId, {required String vehicleId}) async {
+    final service = services[serviceId];
+    return service?.vehicleId == vehicleId ? service : null;
+  }
+
+  @override
   Future<List<Service>> list(String vehicleId) async {
     listCalls++;
     await _listGate.wait();

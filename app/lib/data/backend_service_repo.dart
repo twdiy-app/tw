@@ -10,6 +10,17 @@ class BackendServiceRepo(final TwApiClient _client) implements ServiceRepo {
       _client.listServices(vehicleId, includeOperations: true);
 
   @override
+  Future<Service?> findById(String serviceId, {required String vehicleId}) async {
+    try {
+      final service = await _client.fetchService(serviceId);
+      return service.vehicleId == vehicleId ? service : null;
+    } on RequestFailure catch (error) {
+      if (error.rawResponse.httpResponse.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  @override
   Future<Service> create(
     String vehicleId, {
     required String id,

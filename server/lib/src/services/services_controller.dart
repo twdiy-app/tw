@@ -22,6 +22,14 @@ class ServicesController(
   final Now _now = DateTime.now,
 }) extends BaseController {
   @override
+  Future<Response> fetchResource(Request request, ResourceTarget target) async {
+    if (!ResourceId.isValid(target.id)) return notFound();
+    final service = await _ownedServices(request.userId).fetchById(id: target.id);
+    if (service == null) return notFound();
+    return ok(OutboundDataDocument.resource(ServiceResource(service)));
+  }
+
+  @override
   Future<Response> createResource(
     Request request,
     CollectionTarget target,
