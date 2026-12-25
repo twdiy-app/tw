@@ -87,6 +87,7 @@ class _TwAppState() extends State<TwApp> {
       vehicleId: state.pathParameters['vehicleId']!,
       repo: widget.vehicleRepo,
       onHome: () => context.go(garagePath),
+      onMissing: _vehicleChanges.changed,
       builder: (vehicle) => VehicleFormScreen(vehicle: vehicle, onChanged: _vehicleChanges.changed),
     ),
   );

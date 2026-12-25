@@ -5,6 +5,8 @@ class const NotFoundScreen({
   required final VoidCallback onHome,
   final String message = 'Page not found',
 }) extends StatelessWidget {
+  static const homeButtonKey = ValueKey('not-found-home');
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Center(
@@ -13,7 +15,7 @@ class const NotFoundScreen({
         spacing: 16,
         children: [
           Text(message, style: Theme.of(context).textTheme.headlineSmall),
-          FilledButton(onPressed: onHome, child: const Text('Go home')),
+          FilledButton(key: homeButtonKey, onPressed: onHome, child: const Text('Go home')),
         ],
       ),
     ),

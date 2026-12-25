@@ -10,14 +10,19 @@ class const VehicleLoader({
   required final String vehicleId,
   required final VehicleRepo repo,
   required final VoidCallback onHome,
+  final VoidCallback? onMissing,
   required final Widget Function(Vehicle vehicle) builder,
 }) extends StatefulWidget {
+  static const retryButtonKey = ValueKey('vehicle-load-retry');
+  static const homeButtonKey = ValueKey('vehicle-load-home');
+
   @override
   State<VehicleLoader> createState() => _VehicleLoaderState();
 }
 
 class _VehicleLoaderState extends State<VehicleLoader> {
   late Future<Vehicle?> _vehicle;
+  int _loadId = 0;
 
   @override
   void initState() {
@@ -26,7 +31,11 @@ class _VehicleLoaderState extends State<VehicleLoader> {
   }
 
   void _load() {
-    _vehicle = widget.repo.findById(widget.vehicleId);
+    final loadId = ++_loadId;
+    _vehicle = widget.repo.findById(widget.vehicleId).then((vehicle) {
+      if (vehicle == null && mounted && loadId == _loadId) widget.onMissing?.call();
+      return vehicle;
+    });
   }
 
   @override
@@ -49,9 +58,13 @@ class _VehicleLoaderState extends State<VehicleLoader> {
           body: ErrorRetryView(
             message: 'Could not load the vehicle.',
             errorTextKey: const ValueKey('vehicle-load-error'),
-            retryButtonKey: const ValueKey('vehicle-load-retry'),
+            retryButtonKey: VehicleLoader.retryButtonKey,
             onRetry: () => setState(_load),
-            secondaryAction: TextButton(onPressed: widget.onHome, child: const Text('Go home')),
+            secondaryAction: TextButton(
+              key: VehicleLoader.homeButtonKey,
+              onPressed: widget.onHome,
+              child: const Text('Go home'),
+            ),
           ),
         );
       }

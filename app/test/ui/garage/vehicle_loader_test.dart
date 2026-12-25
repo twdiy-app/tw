@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app/app/vehicle_repo.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/ui/garage/vehicle_loader.dart';
+import 'package:app/ui/not_found_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -45,7 +46,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Vehicle not found'), findsOneWidget);
-    await tester.tap(find.text('Go home'));
+    await tester.tap(find.byKey(NotFoundScreen.homeButtonKey));
     expect(wentHome, isTrue);
   });
 
@@ -59,8 +60,8 @@ void main() {
     var wentHome = false;
     await showFailedLookup(tester, onHome: () => wentHome = true);
 
-    expect(find.text('Retry'), findsOneWidget);
-    await tester.tap(find.text('Go home'));
+    expect(find.byKey(VehicleLoader.retryButtonKey), findsOneWidget);
+    await tester.tap(find.byKey(VehicleLoader.homeButtonKey));
     expect(wentHome, isTrue);
   });
 
@@ -68,7 +69,7 @@ void main() {
     await showFailedLookup(tester);
 
     when(lookup).thenAnswer((_) async => vehicle);
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.byKey(VehicleLoader.retryButtonKey));
     await tester.pumpAndSettle();
     expect(find.text(vehicle.name), findsOneWidget);
   });

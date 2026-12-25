@@ -11,10 +11,12 @@ import 'package:app/testing/in_memory_user_repo.dart';
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/garage/sample_garage_dialog.dart';
 import 'package:app/ui/garage/vehicle_form_screen.dart';
+import 'package:app/ui/not_found_screen.dart';
 import 'package:app/testing/samples.dart' as samples;
 
 import '../robots.dart';
 
+final _goHomeButton = find.byKey(NotFoundScreen.homeButtonKey);
 final _samplePrompt = find.byType(SampleGarageDialog);
 
 void main() {
@@ -49,6 +51,7 @@ void main() {
     _testSessionFlows();
     _testAddVehicle();
     _testEditVehicle();
+    _testMissingVehicle();
     _testSampleGaragePrompt();
     _testSampleGarageErrors();
     _testOperationRepository();
@@ -261,15 +264,41 @@ void _testEditVehicle() {
     expect(find.text(vehicle.name), findsOneWidget);
     expect(repo.listCalls, 1);
   });
+}
+
+void _testMissingVehicle() {
+  final vehicle = samples.fourRunner;
+  for (final action in ['Go home', 'Back']) {
+    testWidgets('a vehicle deleted elsewhere stays out of the garage after $action', (
+      tester,
+    ) async {
+      final repo = await _openSampleGarage(tester);
+      final garage = GarageRobot(tester);
+      await repo.delete(vehicle.id);
+      await garage.tapVehicleMenuEdit(vehicle.id);
+      expect(find.text('Vehicle not found'), findsOneWidget);
+
+      if (action == 'Go home') {
+        await tester.tap(_goHomeButton);
+      } else {
+        await tester.binding.handlePopRoute();
+      }
+      await tester.pumpAndSettle();
+
+      expect(_location(tester, findGarageScreen), '/');
+      expect(garage.findVehicleCard(vehicle.id), findsNothing);
+      expect(garage.findVehicleCard(samples.santaFe.id), findsOneWidget);
+    });
+  }
 
   testWidgets('an edit link to a missing vehicle offers a way back to the garage', (tester) async {
-    _setInitialLocation(tester, location);
+    _setInitialLocation(tester, '/vehicles/${vehicle.id}/edit');
     final auth = AuthServiceMock()..restoredUser = Future.value(samples.sampleUser);
     await tester.pumpWidget(_emptyApp(authService: auth));
     await tester.pumpAndSettle();
 
     expect(find.text('Vehicle not found'), findsOneWidget);
-    await tester.tap(find.text('Go home'));
+    await tester.tap(_goHomeButton);
     await tester.pumpAndSettle();
     expect(_location(tester, findGarageScreen), '/');
   });
@@ -287,7 +316,7 @@ void _testUnknownLocation() {
       await tester.pumpAndSettle();
 
       expect(find.text('Page not found'), findsOneWidget);
-      await tester.tap(find.text('Go home'));
+      await tester.tap(_goHomeButton);
       await tester.pumpAndSettle();
 
       expect(screen, findsOneWidget);
