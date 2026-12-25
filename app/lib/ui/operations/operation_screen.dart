@@ -7,6 +7,7 @@ import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/operations/operation_card.dart';
 import 'package:app/ui/operations/operation_form_screen.dart';
 import 'package:app/ui/operations/service_info_text.dart';
+import 'package:app/ui/page_visibility_observer.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
 
@@ -26,17 +27,14 @@ class const OperationScreen({super.key, required final VehicleService vehicleSer
   State<OperationScreen> createState() => _OperationScreenState();
 }
 
-class _OperationScreenState extends State<OperationScreen> {
-  late final OperationRepo _repo;
-  late final ListViewModel<Operation> _model;
+class _OperationScreenState extends State<OperationScreen> with RefreshOnVisible<OperationScreen> {
+  late final OperationRepo _repo = AppDependencies.read(context).operationRepo;
+  late final _model = ListViewModel<Operation>(
+    fetch: () => _repo.list(widget.vehicleService.service.id),
+  );
 
   @override
-  void initState() {
-    super.initState();
-    _repo = AppDependencies.read(context).operationRepo;
-    _model = ListViewModel<Operation>(fetch: () => _repo.list(widget.vehicleService.service.id));
-    _model.load();
-  }
+  void onVisible() => _model.load();
 
   @override
   void dispose() {
@@ -115,16 +113,10 @@ class _OperationScreenState extends State<OperationScreen> {
     errorSnackBarKey: OperationScreen.deleteErrorSnackBarKey,
   );
 
-  Future<void> _openOperationForm({Operation? operation}) async {
-    final refresh = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => OperationFormScreen(
-          vehicleService: widget.vehicleService,
-          operation: operation,
-          onCreateConflict: _model.load,
-        ),
-      ),
-    );
-    if (refresh == true && mounted) await _model.load();
-  }
+  Future<void> _openOperationForm({Operation? operation}) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) =>
+          OperationFormScreen(vehicleService: widget.vehicleService, operation: operation),
+    ),
+  );
 }

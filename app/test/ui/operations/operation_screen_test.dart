@@ -6,6 +6,7 @@ import 'package:shared/resource_id.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
 import 'package:app/ui/operations/operation_screen.dart';
+import 'package:app/ui/page_visibility_observer.dart';
 
 import '../../robots.dart';
 import '../test_dependencies.dart';
@@ -267,7 +268,7 @@ void _testEditOperation() {
   });
 
   for (final fails in [false, true]) {
-    testWidgets('Back during an update that later ${fails ? 'fails' : 'succeeds'} skips refresh', (
+    testWidgets('Back refreshes once during an update that later ${fails ? 'fails' : 'succeeds'}', (
       tester,
     ) async {
       final original = samples.oilChangeOperation;
@@ -285,32 +286,36 @@ void _testEditOperation() {
       await form.saveForm();
       await tester.pageBack();
       await tester.pumpAndSettle();
+      expect(harness.repo.listCalls, equals(2));
       if (fails) {
         pending.completeError(Exception('Network error'));
       } else {
         pending.complete();
       }
       await tester.pumpAndSettle();
-      expect(harness.repo.listCalls, equals(1));
+      expect(harness.repo.listCalls, equals(2));
       expect(tester.takeException(), isNull);
       expect(form.findSaveError, findsNothing);
     });
   }
 
-  testWidgets('Back from editing skips refresh', (tester) async {
+  testWidgets('Back from editing refreshes operations and discards the draft', (tester) async {
     final original = samples.oilChangeOperation;
     final harness = Harness(
       vehicle: samples.santaFe,
       service: samples.santaFeOilService,
-      initialOperations: [original],
+      initialOperations: [original, samples.brakeInspectionOperation],
     );
     final operations = OperationRobot(tester);
     await harness.pumpLoadedScreen(tester);
     await operations.tapOperationMenuEdit(original.id);
     await OperationFormRobot(tester).enterDetails('Unsaved');
+    await harness.repo.delete(samples.brakeInspectionOperation.id);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(harness.repo.listCalls, equals(1));
+    expect(operations.findOperationCard(samples.brakeInspectionOperation.id), findsNothing);
+    expectOperationsVisible(tester, [original]);
+    expect(harness.repo.listCalls, equals(2));
     expect(harness.repo.operations[original.id], same(original));
   });
 
@@ -425,7 +430,7 @@ void _testNewOperation() {
       (vehicle) => vehicle.id == service.vehicleId,
     );
 
-    testWidgets('opens the ${service.id} form and Back skips refresh', (tester) async {
+    testWidgets('opens the ${service.id} form and Back refreshes operations', (tester) async {
       final harness = Harness(
         vehicle: vehicle,
         service: service,
@@ -449,7 +454,7 @@ void _testNewOperation() {
 
       expect(findOperationFormScreen, findsNothing);
       expect(findOperationScreen, findsOneWidget);
-      expect(harness.repo.listCalls, equals(1));
+      expect(harness.repo.listCalls, equals(2));
       expect(harness.repo.operations, hasLength(samples.sampleOperations.length));
       expectOperationsVisible(
         tester,
@@ -516,7 +521,7 @@ void _testNewOperation() {
     expect(harness.repo.listCalls, equals(2));
   });
 
-  testWidgets('a linked create conflict keeps the draft and refreshes the service operations', (
+  testWidgets('a linked create conflict keeps the draft and operations refresh on return', (
     tester,
   ) async {
     final harness = Harness(vehicle: samples.santaFe, service: samples.santaFeOilService);
@@ -553,7 +558,7 @@ void _testNewOperation() {
     expect(form.details, 'Notes');
     expect(form.findSummaryText(samples.oilChange.details), findsOneWidget);
     expect(harness.repo.createIds, [id, id]);
-    expect(harness.repo.listCalls, 2);
+    expect(harness.repo.listCalls, 1);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -612,6 +617,7 @@ class Harness({
   required final Service service,
   final Iterable<Operation> initialOperations = const [],
 }) {
+  final _visibility = PageVisibilityObserver();
   final serviceRepo = InMemoryServiceRepo(initialServices: [service]);
   final scheduleRepo = InMemoryScheduleRepo(initialSchedules: samples.sampleSchedules);
   late final repo = InMemoryOperationRepo(
@@ -620,12 +626,17 @@ class Harness({
     scheduleRepo: scheduleRepo,
   );
 
+  this {
+    addTearDown(_visibility.dispose);
+  }
+
   Future<void> pumpScreen(WidgetTester tester) => tester.pumpWidget(
     testDependencies(
       scheduleRepo: scheduleRepo,
       serviceRepo: serviceRepo,
       operationRepo: repo,
       child: MaterialApp(
+        navigatorObservers: [_visibility],
         home: OperationScreen(
           vehicleService: VehicleService(vehicle: vehicle, service: service),
         ),
