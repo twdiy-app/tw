@@ -51,6 +51,7 @@ class _VehicleLoaderState extends State<VehicleLoader> {
             errorTextKey: const ValueKey('vehicle-load-error'),
             retryButtonKey: const ValueKey('vehicle-load-retry'),
             onRetry: () => setState(_load),
+            secondaryAction: TextButton(onPressed: widget.onHome, child: const Text('Go home')),
           ),
         );
       }

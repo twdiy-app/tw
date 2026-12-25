@@ -49,10 +49,23 @@ void main() {
     expect(wentHome, isTrue);
   });
 
-  testWidgets('a failed lookup can be retried', (tester) async {
+  Future<void> showFailedLookup(WidgetTester tester, {VoidCallback? onHome}) async {
     when(lookup).thenAnswer((_) async => throw Exception('Offline'));
-    await tester.pumpWidget(app(vehicle.id));
+    await tester.pumpWidget(app(vehicle.id, onHome: onHome));
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('a failed lookup offers Go home alongside Retry', (tester) async {
+    var wentHome = false;
+    await showFailedLookup(tester, onHome: () => wentHome = true);
+
+    expect(find.text('Retry'), findsOneWidget);
+    await tester.tap(find.text('Go home'));
+    expect(wentHome, isTrue);
+  });
+
+  testWidgets('a failed lookup can be retried', (tester) async {
+    await showFailedLookup(tester);
 
     when(lookup).thenAnswer((_) async => vehicle);
     await tester.tap(find.text('Retry'));
