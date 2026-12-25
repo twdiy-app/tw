@@ -1,69 +1,37 @@
+import 'dart:convert';
+
 import 'package:app/app/create_conflict.dart';
 import 'package:app/data/backend_vehicle_repo.dart';
-import 'package:app/testing/samples.dart' as samples;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http_interop/http_interop.dart' as http;
-import 'package:json_api/client.dart' show RequestFailure, Response;
-import 'package:mocktail/mocktail.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:http_interop_http/http_interop_http.dart';
+import 'package:json_api/client.dart' show RequestFailure;
+import 'package:json_api/routing.dart';
 import 'package:shared/api.dart';
-
-class _MockTwApiClient extends Mock implements TwApiClient;
+import 'package:shared/time.dart';
 
 void main() {
-  final vehicle = samples.fourRunner;
-  late TwApiClient client;
-  late BackendVehicleRepo repo;
-
-  Future<Vehicle> fetchVehicle() => client.fetchVehicle(vehicle.id);
-
-  setUp(() {
-    client = _MockTwApiClient();
-    repo = BackendVehicleRepo(client);
-  });
-
-  test('findById returns the requested vehicle', () async {
-    when(fetchVehicle).thenAnswer((_) async => vehicle);
-
-    expect(await repo.findById(vehicle.id), vehicle);
-  });
-
-  test('findById returns null for HTTP 404', () async {
-    when(fetchVehicle).thenThrow(_failure(404));
-
-    expect(await repo.findById(vehicle.id), isNull);
-  });
-
-  test('findById propagates HTTP 503', () async {
-    final failure = _failure(503);
-    when(fetchVehicle).thenThrow(failure);
-
-    await expectLater(repo.findById(vehicle.id), throwsA(failure));
-  });
-
   for (final status in [409, 503]) {
     test('sends the draft ID and handles HTTP $status', () async {
-      final failure = _failure(status);
-      when(
-        () => client.createVehicle(
-          id: vehicle.id,
-          name: vehicle.name,
-          manufactureDate: vehicle.manufactureDate,
-          mileageUnit: vehicle.mileageUnit,
-        ),
-      ).thenThrow(failure);
+      const id = '12345678-abcd-4abc-8abc-1234567890ab';
+      final httpClient = MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/api/v0/vehicles');
+        expect(jsonDecode(request.body), containsPair('data', containsPair('id', id)));
+        return http.Response('', status);
+      });
+      addTearDown(httpClient.close);
+      final client = TwApiClient(
+        StandardUriDesign(Uri.parse('https://example.test/api/v0')),
+        httpClient.sendInterop,
+      );
+      final repo = BackendVehicleRepo(client);
 
       await expectLater(
-        repo.create(
-          id: vehicle.id,
-          name: vehicle.name,
-          manufactureDate: vehicle.manufactureDate,
-          mileageUnit: vehicle.mileageUnit,
-        ),
-        throwsA(status == 409 ? isA<CreateConflict>() : failure),
+        repo.create(id: id, name: 'Civic', manufactureDate: CalendarDate(2020), mileageUnit: .mi),
+        throwsA(status == 409 ? isA<CreateConflict>() : isA<RequestFailure>()),
       );
     });
   }
 }
-
-RequestFailure _failure(int status) =>
-    RequestFailure(Response(http.Response(status, .empty(), .new()), null));

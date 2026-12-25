@@ -1,27 +1,25 @@
-import 'package:app/app/app_dependencies.dart';
-import 'package:app/app/session_redirect.dart';
-import 'package:app/app/vehicle_repo.dart';
-import 'package:app/app/vehicle_service.dart';
-import 'package:app/ui/delete_and_refresh.dart';
 import 'package:app/ui/garage/logout_confirmation_dialog.dart';
-import 'package:app/ui/garage/vehicle_card.dart';
-import 'package:app/ui/list_state_view.dart';
-import 'package:app/ui/list_view_model.dart';
+import 'package:app/ui/delete_and_refresh.dart';
 import 'package:app/ui/open_and_refresh_on_change.dart';
-import 'package:app/ui/operations/operation_screen.dart';
-import 'package:app/ui/schedules/schedule_screen.dart';
-import 'package:app/ui/services/service_form_screen.dart';
-import 'package:app/ui/services/service_screen.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:app/app/app_dependencies.dart';
+import 'package:app/app/vehicle_service.dart';
 import 'package:shared/model.dart';
+import 'package:app/app/vehicle_repo.dart';
+import 'package:app/ui/list_view_model.dart';
+import 'package:app/ui/list_state_view.dart';
+import 'package:app/ui/garage/vehicle_card.dart';
+import 'package:app/ui/schedules/schedule_screen.dart';
+import 'package:app/ui/services/service_screen.dart';
+import 'package:app/ui/services/service_form_screen.dart';
+import 'package:app/ui/operations/operation_screen.dart';
+import 'package:app/ui/garage/vehicle_form_screen.dart';
 import 'package:shared/time.dart';
 
 class const GarageScreen({
   super.key,
   required final Future<void> Function() onLogout,
   required final String userName,
-  final Listenable? vehicleChanges,
 
   /// Called once if the first successful load is empty. Return true to reload.
   final Future<bool> Function(BuildContext)? onEmptyGarage,
@@ -56,17 +54,8 @@ class _GarageScreenState extends State<GarageScreen> {
     super.initState();
     _repo = AppDependencies.read(context).vehicleRepo;
     _model = ListViewModel<Vehicle>(fetch: _repo.list);
-    widget.vehicleChanges?.addListener(_model.load);
     if (widget.onEmptyGarage != null) _model.addListener(_onFirstLoad);
     _model.load();
-  }
-
-  @override
-  void didUpdateWidget(GarageScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.vehicleChanges == widget.vehicleChanges) return;
-    oldWidget.vehicleChanges?.removeListener(_model.load);
-    widget.vehicleChanges?.addListener(_model.load);
   }
 
   Future<void> _onFirstLoad() async {
@@ -89,7 +78,6 @@ class _GarageScreenState extends State<GarageScreen> {
 
   @override
   void dispose() {
-    widget.vehicleChanges?.removeListener(_model.load);
     _model.dispose();
     super.dispose();
   }
@@ -140,7 +128,7 @@ class _GarageScreenState extends State<GarageScreen> {
         key: GarageScreen.addButtonKey,
         icon: const Icon(Icons.add),
         label: const Text('Add Vehicle'),
-        onPressed: () => context.go(newVehiclePath),
+        onPressed: () => actions.openVehicleForm(),
       ),
     );
   }
@@ -159,8 +147,17 @@ class const _GarageActions({
   required final Future<void> Function() reload,
   required final Future<void> Function(String) delete,
 }) {
-  Future<void> handle(VehicleAction action, Vehicle vehicle) async => switch (action) {
-    .edit => context.goNamed(editVehicleRouteName, pathParameters: {'vehicleId': vehicle.id}),
+  Future<void> openVehicleForm({Vehicle? vehicle}) async {
+    final refresh = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => VehicleFormScreen(now: now, vehicle: vehicle, onCreateConflict: reload),
+      ),
+    );
+    if (refresh == true && context.mounted) await reload();
+  }
+
+  Future<void> handle(VehicleAction action, Vehicle vehicle) => switch (action) {
+    .edit => openVehicleForm(vehicle: vehicle),
     .delete => _deleteVehicle(vehicle),
     .services => _openServices(vehicle),
     .newService => _openServiceForm(vehicle),

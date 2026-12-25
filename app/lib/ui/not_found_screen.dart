@@ -1,12 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-class const NotFoundScreen({
-  super.key,
-  required final VoidCallback onHome,
-  final String message = 'Page not found',
-}) extends StatelessWidget {
-  static const homeButtonKey = ValueKey('not-found-home');
-
+class const NotFoundScreen({super.key, required final VoidCallback onHome})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Center(
@@ -14,8 +9,8 @@ class const NotFoundScreen({
         mainAxisSize: MainAxisSize.min,
         spacing: 16,
         children: [
-          Text(message, style: Theme.of(context).textTheme.headlineSmall),
-          FilledButton(key: homeButtonKey, onPressed: onHome, child: const Text('Go home')),
+          Text('Page not found', style: Theme.of(context).textTheme.headlineSmall),
+          FilledButton(onPressed: onHome, child: const Text('Go home')),
         ],
       ),
     ),

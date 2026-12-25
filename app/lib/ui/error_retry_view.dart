@@ -6,7 +6,6 @@ class const ErrorRetryView({
   required final Key errorTextKey,
   required final Key retryButtonKey,
   required final VoidCallback onRetry,
-  final Widget? secondaryAction,
   final MainAxisSize mainAxisSize = MainAxisSize.min,
 }) extends StatelessWidget {
   @override
@@ -15,14 +14,7 @@ class const ErrorRetryView({
       mainAxisSize: mainAxisSize,
       children: [
         Text(message, key: errorTextKey),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          children: [
-            FilledButton(key: retryButtonKey, onPressed: onRetry, child: const Text('Retry')),
-            ?secondaryAction,
-          ],
-        ),
+        FilledButton(key: retryButtonKey, onPressed: onRetry, child: const Text('Retry')),
       ],
     ),
   );

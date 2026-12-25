@@ -9,16 +9,6 @@ class BackendVehicleRepo(final TwApiClient _client) implements VehicleRepo {
   Future<List<Vehicle>> list() => _client.listVehicles();
 
   @override
-  Future<Vehicle?> findById(String id) async {
-    try {
-      return await _client.fetchVehicle(id);
-    } on RequestFailure catch (error) {
-      if (error.rawResponse.httpResponse.statusCode == 404) return null;
-      rethrow;
-    }
-  }
-
-  @override
   Future<void> create({
     required String id,
     required String name,

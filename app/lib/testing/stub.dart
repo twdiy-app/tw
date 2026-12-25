@@ -71,9 +71,6 @@ class InMemoryVehicleRepo({Iterable<Vehicle> initialVehicles = const []}) implem
   }
 
   @override
-  Future<Vehicle?> findById(String id) async => vehicles[id];
-
-  @override
   Future<void> update(
     String id, {
     required String name,
