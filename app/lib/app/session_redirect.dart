@@ -27,8 +27,8 @@ String _destination(Uri login) {
   final from = login.queryParameters['from'];
   if (from == null) return garagePath;
   final uri = Uri.tryParse(from);
-  if (uri == null || uri.hasScheme || uri.hasAuthority || !_isProtected(uri)) {
+  if (uri == null || uri.hasScheme || uri.hasAuthority || !uri.hasAbsolutePath) {
     return garagePath;
   }
-  return uri.toString();
+  return _isProtected(uri) ? uri.toString() : garagePath;
 }

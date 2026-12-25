@@ -4,7 +4,13 @@ import 'package:app/testing/samples.dart' as samples;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final destination in ['https://example.org/', '//example.org/', '/login']) {
+  const invalidDestinations = [
+    'https://example.org/',
+    '//example.org/',
+    '/login',
+    'vehicles/123/edit',
+  ];
+  for (final destination in invalidDestinations) {
     test('login falls back to the garage for $destination', () {
       const session = SignedIn(samples.sampleUser, fromLogin: true);
       final login = Uri(path: '/login', queryParameters: {'from': destination});
