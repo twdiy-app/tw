@@ -5,6 +5,7 @@ import 'package:shared/model.dart';
 import 'package:app/app/schedule_repo.dart';
 import 'package:app/ui/list_view_model.dart';
 import 'package:app/ui/list_state_view.dart';
+import 'package:app/ui/page_visibility_observer.dart';
 import 'package:app/ui/schedules/schedule_card.dart';
 import 'package:app/ui/schedules/schedule_form_screen.dart';
 
@@ -21,17 +22,12 @@ class const ScheduleScreen({super.key, required final Vehicle vehicle}) extends 
   State<ScheduleScreen> createState() => _ScheduleScreenState();
 }
 
-class _ScheduleScreenState extends State<ScheduleScreen> {
-  late final ScheduleRepo _repo;
-  late final ListViewModel<Schedule> _model;
+class _ScheduleScreenState extends State<ScheduleScreen> with RefreshOnVisible<ScheduleScreen> {
+  late final ScheduleRepo _repo = AppDependencies.read(context).scheduleRepo;
+  late final _model = ListViewModel<Schedule>(fetch: () => _repo.list(widget.vehicle.id));
 
   @override
-  void initState() {
-    super.initState();
-    _repo = AppDependencies.read(context).scheduleRepo;
-    _model = ListViewModel<Schedule>(fetch: () => _repo.list(widget.vehicle.id));
-    _model.load();
-  }
+  void onVisible() => _model.load();
 
   @override
   void dispose() {
@@ -104,13 +100,9 @@ class const _ScheduleActions({
     errorSnackBarKey: ScheduleScreen.deleteErrorSnackBarKey,
   );
 
-  Future<void> openForm({Schedule? schedule}) async {
-    final refresh = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) =>
-            ScheduleFormScreen(vehicle: vehicle, schedule: schedule, onCreateConflict: reload),
-      ),
-    );
-    if (refresh == true && context.mounted) await reload();
-  }
+  Future<void> openForm({Schedule? schedule}) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => ScheduleFormScreen(vehicle: vehicle, schedule: schedule),
+    ),
+  );
 }

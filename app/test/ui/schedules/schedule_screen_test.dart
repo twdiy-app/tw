@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared/model.dart';
 import 'package:app/testing/samples.dart' as samples;
 import 'package:app/testing/stub.dart';
+import 'package:app/ui/page_visibility_observer.dart';
 import 'package:app/ui/schedules/schedule_screen.dart';
 import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/ui/schedules/schedule_form_screen.dart';
@@ -102,7 +103,7 @@ void main() {
       });
     }
 
-    testWidgets('New Schedule opens the form for the vehicle and Back preserves the list', (
+    testWidgets('New Schedule opens the form for the vehicle and Back refreshes the list', (
       tester,
     ) async {
       final harness = Harness(
@@ -119,16 +120,17 @@ void main() {
       expect(find.text(samples.fourRunner.name), findsOneWidget);
       expect(find.text('mi'), findsOneWidget);
 
+      await harness.repo.delete(samples.tireRotation.id);
       await tester.pageBack();
       await tester.pumpAndSettle();
 
       expect(findScheduleFormScreen, findsNothing);
       expect(findScheduleScreen, findsOneWidget);
-      expectSchedulesVisible([samples.tireRotation]);
-      expect(harness.repo.listCalls, equals(1));
+      expect(find.byKey(ScheduleScreen.emptyTextKey), findsOneWidget);
+      expect(harness.repo.listCalls, equals(2));
     });
 
-    testWidgets('Edit opens the selected schedule prefilled and Back preserves the list', (
+    testWidgets('Edit opens the selected schedule prefilled and Back refreshes the list', (
       tester,
     ) async {
       final vehicle = samples.santaFe;
@@ -157,12 +159,14 @@ void main() {
       expect(form.details, equals(inspection.details));
       expect(find.text('km'), findsOneWidget);
 
+      await harness.repo.delete(samples.oilChange.id);
       await tester.pageBack();
       await tester.pumpAndSettle();
 
       expect(findScheduleFormScreen, findsNothing);
-      expectSchedulesVisible([samples.oilChange, inspection]);
-      expect(harness.repo.listCalls, equals(1));
+      expectSchedulesVisible([inspection]);
+      expect(find.byKey(ScheduleScreen.scheduleKey(samples.oilChange.id)), findsNothing);
+      expect(harness.repo.listCalls, equals(2));
     });
 
     testWidgets('saving a new schedule refreshes the selected vehicle list', (tester) async {
@@ -184,9 +188,7 @@ void main() {
       expect(find.text(samples.tireRotation.name), findsNothing);
     });
 
-    testWidgets('a conflict after a lost response keeps the draft and refreshes the list', (
-      tester,
-    ) async {
+    testWidgets('a conflict keeps the draft and the list refreshes on return', (tester) async {
       final harness = Harness(vehicle: samples.santaFe, initialSchedules: [samples.tireRotation]);
       await harness.pumpLoadedScreen(tester);
       await ScheduleRobot(tester).tapNewSchedule();
@@ -222,7 +224,7 @@ void main() {
       expect(form.details, 'Check brakes');
       expect(form.saveButton.enabled, isTrue);
       expect(harness.repo.createIds, [id, id]);
-      expect(harness.repo.listCalls, 2);
+      expect(harness.repo.listCalls, 1);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -231,6 +233,24 @@ void main() {
       expect(harness.repo.listCalls, 2);
     });
 
+    testWidgets('can leave while a request is pending', (tester) async {
+      final harness = Harness(vehicle: samples.santaFe);
+      final pending = harness.repo.pauseNextList();
+      await harness.pumpScreen(tester);
+
+      await tester.pumpWidget(const SizedBox());
+      pending.complete();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+    });
+
+    _testScheduleDeletion();
+  });
+}
+
+void _testScheduleDeletion() {
+  group('Deletion', () {
     testWidgets('Delete opens confirmation and Cancel preserves the list', (tester) async {
       final inspection = Schedule(
         id: 'inspection',
@@ -363,18 +383,6 @@ void main() {
         }
       });
     }
-
-    testWidgets('can leave while a request is pending', (tester) async {
-      final harness = Harness(vehicle: samples.santaFe);
-      final pending = harness.repo.pauseNextList();
-      await harness.pumpScreen(tester);
-
-      await tester.pumpWidget(const SizedBox());
-      pending.complete();
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
-    });
   });
 }
 
@@ -391,11 +399,19 @@ void expectSchedulesVisible(List<Schedule> schedules) {
 
 class Harness({required final Vehicle vehicle, Iterable<Schedule> initialSchedules = const []}) {
   final repo = InMemoryScheduleRepo(initialSchedules: initialSchedules);
+  final _visibility = PageVisibilityObserver();
+
+  this {
+    addTearDown(_visibility.dispose);
+  }
 
   Future<void> pumpScreen(WidgetTester tester) => tester.pumpWidget(
     testDependencies(
       scheduleRepo: repo,
-      child: MaterialApp(home: ScheduleScreen(vehicle: vehicle)),
+      child: MaterialApp(
+        navigatorObservers: [_visibility],
+        home: ScheduleScreen(vehicle: vehicle),
+      ),
     ),
   );
 

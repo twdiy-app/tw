@@ -10,7 +10,6 @@ class const ScheduleFormScreen({
   super.key,
   required final Vehicle vehicle,
   final Schedule? schedule,
-  final VoidCallback? onCreateConflict,
 }) extends StatefulWidget {
   static const nameFieldKey = ValueKey('schedule-name-field');
   static const distanceFieldKey = ValueKey('schedule-distance-field');
@@ -131,7 +130,6 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
     final form = _formKey.currentState!;
     if (!form.validate()) return;
     form.save();
-    final onCreateConflict = widget.onCreateConflict;
     var hasConflict = false;
     final result = await _submission.submit(() async {
       try {
@@ -141,11 +139,10 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
         rethrow;
       }
     });
-    if (hasConflict) onCreateConflict?.call();
     if (!mounted) return;
     switch (result) {
       case SubmissionSuccess():
-        Navigator.of(context).pop(true);
+        Navigator.of(context).pop();
       case SubmissionFailure():
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
