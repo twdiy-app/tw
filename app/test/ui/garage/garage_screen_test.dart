@@ -7,6 +7,7 @@ import 'package:app/testing/samples.dart' as samples;
 import 'package:app/ui/garage/garage_screen.dart';
 import 'package:app/ui/delete_confirmation_dialog.dart';
 import 'package:app/ui/garage/vehicle_form_screen.dart';
+import 'package:app/ui/theme/app_colors.dart';
 
 import '../../robots.dart';
 import '../test_dependencies.dart';
@@ -87,12 +88,21 @@ void main() {
 
       final garage = GarageRobot(tester);
       final card = garage.findVehicleCard(vehicle.id);
-      Finder cardText(String text) =>
-          find.descendant(of: card, matching: find.text(text, findRichText: true));
-
-      final overdue = cardText('Oil change — overdue by 200 km');
-      final soon = cardText('Brakes — due in 1 day');
-      final details = cardText('Engine');
+      final overdue = expectScheduleAlert(
+        tester,
+        'Oil change',
+        card: card,
+        tooltip: 'overdue by 200 km',
+        overdue: true,
+      );
+      final soon = expectScheduleAlert(
+        tester,
+        'Brakes',
+        card: card,
+        tooltip: 'due in 1 day',
+        overdue: false,
+      );
+      final details = find.descendant(of: card, matching: find.text('Engine', findRichText: true));
       final logService = garage.findVehicleNewServiceButton(vehicle.id);
 
       void expectAbove(Finder upper, Finder lower) {
@@ -371,7 +381,9 @@ void main() {
         );
 
         await harness.pumpLoadedScreen(tester);
-        expect(find.text('Oil change — due in 200 km'), findsOneWidget);
+        final card = GarageRobot(tester).findVehicleCard(vehicle.id);
+        const dueTooltip = 'due in 200 km';
+        expectScheduleAlert(tester, 'Oil change', card: card, tooltip: dueTooltip, overdue: false);
 
         await GarageRobot(tester).tapVehicleMenuServices(vehicle.id);
         await ServiceRobot(tester).tapServiceMenuEdit(service.id);
@@ -383,8 +395,14 @@ void main() {
         await tester.pageBack();
         await tester.pumpAndSettle();
 
-        expect(find.text('Oil change — due in 200 km'), findsNothing);
-        expect(find.text('Oil change — overdue by 100 km'), findsOneWidget);
+        expect(find.byTooltip(dueTooltip), findsNothing);
+        expectScheduleAlert(
+          tester,
+          'Oil change',
+          card: card,
+          tooltip: 'overdue by 100 km',
+          overdue: true,
+        );
       });
 
       for (final service in samples.sampleServices) {
@@ -632,6 +650,23 @@ void main() {
       });
     });
   });
+}
+
+Finder expectScheduleAlert(
+  WidgetTester tester,
+  String name, {
+  required Finder card,
+  required String tooltip,
+  required bool overdue,
+}) {
+  final cardTooltip = find.descendant(of: card, matching: find.byTooltip(tooltip));
+  final text = find.descendant(of: cardTooltip, matching: find.text(name));
+  expect(text, findsOneWidget);
+
+  final colors = Theme.of(tester.element(text)).colorScheme;
+  final status = AppColors.scheduleStatus(colors, overdue: overdue);
+  expect(tester.widget<Text>(text).style?.color, status.label);
+  return cardTooltip;
 }
 
 void expectUserName(WidgetTester tester, String name) =>
