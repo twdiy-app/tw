@@ -71,7 +71,10 @@ class _VehicleDueSchedulesState extends State<VehicleDueSchedules> {
         margin: const EdgeInsets.only(top: 4),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(12)),
-        child: Text('${alert.name} — $status $value', style: TextStyle(color: label)),
+        child: Tooltip(
+          message: '$status $value',
+          child: Text(alert.name, style: TextStyle(color: label)),
+        ),
       ),
     );
   }
