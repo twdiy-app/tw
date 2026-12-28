@@ -87,8 +87,8 @@ RETURNING *
     return SessionRecord.fromRow(rows.single);
   }
 
-  Future<void> deletePendingOlderThan(Duration maxAge) async {
-    await database.execute(
+  Future<int> deletePendingOlderThan(Duration maxAge) async {
+    final result = await database.execute(
       Sql.named('''
 DELETE FROM sessions
 WHERE user_id IS NULL
@@ -96,6 +96,7 @@ WHERE user_id IS NULL
 '''),
       parameters: {'cutoff': _now().subtract(maxAge)},
     );
+    return result.affectedRows;
   }
 
   Future<bool> delete({required String id, required String userId}) async {

@@ -11,7 +11,6 @@ import 'package:server/src/db/database.dart';
 import 'package:server/src/http/logging_middleware.dart';
 import 'package:server/src/http/responses.dart';
 import 'package:server/src/http/routing_handler.dart';
-import 'package:server/src/job/periodic_job.dart';
 import 'package:server/src/json_api/json_api_handler.dart';
 import 'package:server/src/k8s/container_probes.dart';
 import 'package:server/src/log/log.dart';
@@ -31,7 +30,6 @@ class Server(
   static const _googleOAuthCallbackPath = '/auth/google/callback';
   final _routes = <Route>[];
   TenantConnection? _tenantConnection;
-  PeriodicJob? _sessionCleanup;
   final OAuth _oauth = (switch (_config.instanceType) {
     'test' => TestOAuth(),
     _ => GoogleOAuthClient(
@@ -47,17 +45,12 @@ class Server(
 
   Future<void> start() async {
     await _applyMigrations();
-    final tenantConnection = await TenantConnection.fromConfig(_config);
+    final tenantConnection = await TenantConnection.fromConfig(_config.tenantDatabase);
     _tenantConnection = tenantConnection;
     final db = Database(tenantConnection);
     final sessions = SessionsDAO(db, now: _now);
     final users = UsersDAO(db, now: _now);
     _setupRoutes(tenantConnection, sessions, users);
-    _sessionCleanup = PeriodicJob(
-      () => sessions.deletePendingOlderThan(_config.pendingSessionMaxAge),
-      interval: _config.sessionCleanupInterval,
-      log: _log,
-    )..start();
     _isReady = true;
   }
 
@@ -90,7 +83,7 @@ class Server(
   }
 
   Future<void> _applyMigrations() async {
-    final systemConnection = await SystemConnection.fromConfig(_config);
+    final systemConnection = await SystemConnection.fromConfig(_config.systemDatabase);
     try {
       await applyMigrations(systemConnection, _log);
     } finally {
@@ -101,7 +94,6 @@ class Server(
   Future<void> stop() async {
     _isReady = false;
     _routes.clear();
-    await _sessionCleanup?.stop();
     await _tenantConnection?.close();
   }
 

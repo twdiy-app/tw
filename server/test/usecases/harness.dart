@@ -11,18 +11,15 @@ import 'package:shared/resource_id.dart';
 import 'package:test/test.dart';
 
 class TestHarness() {
-  final _config = ServerConfig(
-    baseUri: Uri(path: '/api/v0'),
-    googleOAuthClientId: 'test-client-id',
-    googleOAuthClientSecret: 'test-client-secret',
-    databaseHost: 'localhost',
-    databasePort: 5432,
-    databaseName: 'tw_e2e',
-    databaseSystemUsername: 'tw_system',
-    databaseSystemPassword: 'tw_system',
-    databaseTenantUsername: 'tw_tenant',
-    databaseTenantPassword: 'tw_tenant',
-    instanceType: 'test',
+  final _config = ServerConfig.from(
+    (key, {orElse}) => switch (key) {
+      'GOOGLE_OAUTH_CLIENT_ID' => 'test-client-id',
+      'GOOGLE_OAUTH_CLIENT_SECRET' => 'test-client-secret',
+      'BASE_URI' => '/api/v0',
+      'DATABASE_NAME' => 'tw_e2e',
+      'INSTANCE_TYPE' => 'test',
+      _ => orElse!(),
+    },
   );
 
   late final Server _server = Server(_config, log: SinkLog(stderr, minLevel: .error));

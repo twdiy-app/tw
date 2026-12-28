@@ -1,7 +1,7 @@
 import 'package:postgres/postgres.dart';
 import 'package:server/src/db/database.dart';
-import 'package:server/src/db/duplicate_id.dart';
-import 'package:server/src/db/invalid_record.dart';
+import 'package:server/src/db/exception/duplicate_id.dart';
+import 'package:server/src/db/exception/invalid_record.dart';
 import 'package:server/src/vehicles/vehicle_record.dart';
 import 'package:shared/model.dart' show MileageUnit;
 import 'package:shared/time.dart';

@@ -27,23 +27,14 @@ spec:
               value: prod
             - name: BASE_URI
               value: {{ .Values.baseUri | quote }}
-            - name: DATABASE_HOST
-              value: {{ .Values.database.host | quote }}
-            - name: DATABASE_PORT
-              value: {{ .Values.database.port | quote }}
-            - name: DATABASE_NAME
-              value: {{ .Values.database.name | quote }}
+            {{- include "server.tenantDatabaseEnv" . | nindent 12 }}
             - name: DATABASE_SYSTEM_USERNAME
               value: tw_system
-            - name: DATABASE_TENANT_USERNAME
-              value: tw_tenant
-            {{- range list "DATABASE_SYSTEM_PASSWORD" "DATABASE_TENANT_PASSWORD" }}
-            - name: {{ . }}
+            - name: DATABASE_SYSTEM_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ $.Values.database.existingSecret | quote }}
-                  key: {{ . }}
-            {{- end }}
+                  name: {{ .Values.database.existingSecret | quote }}
+                  key: DATABASE_SYSTEM_PASSWORD
             {{- range list "GOOGLE_OAUTH_CLIENT_ID" "GOOGLE_OAUTH_CLIENT_SECRET" }}
             - name: {{ . }}
               valueFrom:

@@ -1,37 +1,23 @@
 import 'package:postgres/postgres.dart';
-import 'package:server/src/server/server_config.dart';
+import 'package:server/src/db/database_config.dart';
 
 extension type SystemConnection(Connection _connection) implements Connection {
-  static Future<SystemConnection> fromConfig(ServerConfig config) async => SystemConnection(
-    await _openConnection(
-      config,
-      username: config.databaseSystemUsername,
-      password: config.databaseSystemPassword,
-    ),
-  );
+  static Future<SystemConnection> fromConfig(DatabaseConfig config) async =>
+      SystemConnection(await _openConnection(config));
 }
 
 extension type TenantConnection(Connection _connection) implements Connection {
-  static Future<TenantConnection> fromConfig(ServerConfig config) async => TenantConnection(
-    await _openConnection(
-      config,
-      username: config.databaseTenantUsername,
-      password: config.databaseTenantPassword,
-    ),
-  );
+  static Future<TenantConnection> fromConfig(DatabaseConfig config) async =>
+      TenantConnection(await _openConnection(config));
 }
 
-Future<Connection> _openConnection(
-  ServerConfig config, {
-  required String username,
-  required String password,
-}) => Connection.open(
+Future<Connection> _openConnection(DatabaseConfig config) => Connection.open(
   Endpoint(
-    host: config.databaseHost,
-    port: config.databasePort,
-    database: config.databaseName,
-    username: username,
-    password: password,
+    host: config.host,
+    port: config.port,
+    database: config.name,
+    username: config.username,
+    password: config.password,
   ),
   settings: ConnectionSettings(sslMode: SslMode.disable),
 );

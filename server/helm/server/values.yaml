@@ -14,3 +14,7 @@ resources:
     memory: 64Mi
   limits:
     memory: 256Mi
+sessionCleanup:
+  enabled: true
+  schedule: "*/10 * * * *"
+  pendingSessionMaxAgeSeconds: 900

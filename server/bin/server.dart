@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:dotenv/dotenv.dart';
 import 'package:http_interop_io/http_interop_io.dart';
 import 'package:server/src/k8s/container_probes.dart';
 import 'package:server/src/log/log.dart';
@@ -8,11 +7,11 @@ import 'package:server/src/log/sink_log.dart';
 import 'package:server/src/server/server.dart';
 import 'package:server/src/server/server_config.dart';
 import 'package:server/src/streams/first_event.dart';
+import 'package:server/src/config/load_environment.dart';
 
 Future<void> main(List<String> args) async {
   final log = SinkLog(stderr, minLevel: LogLevel.debug);
-  final dotEnv = DotEnv(includePlatformEnvironment: true)..load();
-  final serverConfig = ServerConfig.from(dotEnv.get);
+  final serverConfig = ServerConfig.from(loadEnvironment());
   final server = Server(serverConfig, log: log);
   final handler = containerProbesMiddleware(server, server.handler);
 
@@ -36,11 +35,4 @@ Future<void> main(List<String> args) async {
   log.info("Stopping HTTP...");
   await httpServer.close();
   log.info("Bye.");
-}
-
-extension on DotEnv {
-  String get(String key, {String Function()? orElse}) => getOrElse(
-    key,
-    orElse ?? () => throw StateError('Missing required environment variable: $key'),
-  );
 }

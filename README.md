@@ -70,8 +70,9 @@ For Helm deployment, also set `KUBE_CONTEXT`, `KUBE_NAMESPACE`,
 and other chart overrides. Keep its image reference in sync with builds. Install PostgreSQL and create the OAuth Secret first; see the
 [server chart](server/helm/server/README.md).
 
-The build compiles a native Dart executable. The runtime image includes the
-database migrations and runs the server on port 8080. Supply configuration at
+The image includes two native Dart executables and the database migrations.
+It runs `/server` on port 8080 by default. The Helm chart schedules
+`/cleanup-sessions` separately every 10 minutes. Supply server configuration at
 runtime through environment variables: `BASE_URI`, `DATABASE_HOST`,
 `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_SYSTEM_USERNAME`,
 `DATABASE_SYSTEM_PASSWORD`, `DATABASE_TENANT_USERNAME`,

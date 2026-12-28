@@ -16,6 +16,18 @@ The database is `tw_e2e` at `localhost:5432`. System credentials default to
 Tenant credentials default to `tw_tenant` / `tw_tenant`
 (`DATABASE_TENANT_USERNAME`, `DATABASE_TENANT_PASSWORD`).
 
+## Session cleanup
+
+Start the server once to apply the database migrations. From the `server`
+directory, run `dart run bin/cleanup_sessions.dart` to delete pending sessions
+older than `PENDING_SESSION_MAX_AGE_SECONDS` (default 900). The command uses
+the tenant database credentials and exits after logging the count.
+
+Local servers no longer schedule cleanup. With the local Compose stack running,
+use `docker compose -f compose.local.yaml exec server /cleanup-sessions` from
+the repository root. In Kubernetes the [server chart](helm/server/README.md)
+schedules the command.
+
 ## Code Style
 
 - Respect existing style.

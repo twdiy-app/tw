@@ -1,9 +1,8 @@
 # TW server
 
-One server Deployment and an internal Service on port 8080. No chart
-dependencies: PostgreSQL is installed separately. The server runs migrations
-on startup; a single replica and Recreate strategy avoid overlapping server
-instances during upgrades.
+The chart installs a server Deployment, an internal Service on port 8080,
+and a session cleanup CronJob. Install PostgreSQL separately. The server
+runs migrations on startup.
 
 ## Install
 
@@ -60,6 +59,29 @@ helm upgrade --install api ./server/helm/server -n tw \
 The image must be accessible to the cluster and built for the node's
 architecture. This chart assumes registry access is already configured.
 For an imported local image, set `imagePullPolicy: Never`.
+
+## Session cleanup
+
+Deploy an image containing both `/server` and `/cleanup-sessions`. The CronJob
+uses the same image and tenant database settings as the server. It runs once
+per schedule regardless of replica count and skips overlapping runs.
+The server owns migrations, so cleanup requires an initialized database.
+
+Override the defaults in the existing Helm values file.
+
+```yaml
+sessionCleanup:
+  enabled: true
+  schedule: "*/10 * * * *"
+  pendingSessionMaxAgeSeconds: 900
+```
+
+The schedule replaces `SESSION_CLEANUP_INTERVAL_SECONDS`. Each run deletes
+sessions without a user older than the configured positive age in seconds.
+Setting `enabled: false` disables scheduled cleanup entirely.
+
+For release `api` in namespace `tw`, inspect the schedule and recent jobs with
+`kubectl -n tw get cronjob api-session-cleanup` and `kubectl -n tw get jobs`.
 
 ## Access and configuration
 

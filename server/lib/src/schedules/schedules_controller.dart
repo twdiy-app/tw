@@ -3,7 +3,7 @@ import 'package:json_api/document.dart';
 import 'package:json_api/routing.dart';
 import 'package:json_api/server.dart';
 import 'package:server/src/auth/request_ext.dart';
-import 'package:server/src/db/duplicate_id.dart';
+import 'package:server/src/db/exception/duplicate_id.dart';
 import 'package:server/src/json_api/errors.dart';
 import 'package:server/src/schedules/schedule_record.dart';
 import 'package:server/src/schedules/schedule_resource.dart';

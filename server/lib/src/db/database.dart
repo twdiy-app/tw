@@ -25,9 +25,7 @@ class ScopedDatabase(final String _tenantId, super.connection) extends Database 
   Future<T> runTx<T>(Future<T> Function(TxSession session) action) =>
       _connection.runTx((session) async {
         await session.execute(
-          Sql.named('''
-SELECT set_config('tw.tenant_id', @tenant_id::uuid::text, true)
-'''),
+          Sql.named("SELECT set_config('tw.tenant_id', @tenant_id::uuid::text, true)"),
           parameters: {'tenant_id': _tenantId},
         );
         return action(session);

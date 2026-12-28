@@ -1,6 +1,6 @@
 import 'package:postgres/postgres.dart';
 import 'package:server/src/db/database.dart';
-import 'package:server/src/db/duplicate_id.dart';
+import 'package:server/src/db/exception/duplicate_id.dart';
 import 'package:server/src/schedules/schedule_record.dart';
 import 'package:shared/time.dart';
 

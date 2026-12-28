@@ -1,0 +1,30 @@
+{{- if .Values.sessionCleanup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name | trunc 36 | trimSuffix "-" }}-session-cleanup
+  namespace: {{ .Release.Namespace }}
+spec:
+  schedule: {{ .Values.sessionCleanup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: session-cleanup
+              image: {{ .Values.image | quote }}
+              imagePullPolicy: {{ .Values.imagePullPolicy }}
+              command: ["/cleanup-sessions"]
+              env:
+                {{- include "server.tenantDatabaseEnv" . | nindent 16 }}
+                - name: PENDING_SESSION_MAX_AGE_SECONDS
+                  value: {{ .Values.sessionCleanup.pendingSessionMaxAgeSeconds | quote }}
+              resources:
+                {{- toYaml .Values.resources | nindent 16 }}
+{{- end }}
